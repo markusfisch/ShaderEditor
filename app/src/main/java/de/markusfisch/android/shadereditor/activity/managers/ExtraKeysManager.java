@@ -49,9 +49,25 @@ public class ExtraKeysManager implements ViewTreeObserver.OnGlobalLayoutListener
 		divider.setDrawable(Objects.requireNonNull(ContextCompat.getDrawable(
 				activity, R.drawable.divider_with_padding_vertical)));
 		completions.addItemDecoration(divider);
+		if (ShaderEditorApp.preferences.useNewEditor()) {
+			// A new list shows in the next frame and binds the rows of
+			// the last one instead of inflating new ones.
+			completions.setItemAnimator(null);
+			completions.getRecycledViewPool().setMaxRecycledViews(0, 32);
+		}
 		completions.getViewTreeObserver().addOnGlobalLayoutListener(this);
 
 		updateVisibility();
+	}
+
+	// A screen made again by recreate() keeps its window, and with it
+	// this observer: stop listening, or it keeps the old screen alive.
+	public void destroy() {
+		ViewTreeObserver observer = extraKeysView.findViewById(
+				R.id.completions).getViewTreeObserver();
+		if (observer.isAlive()) {
+			observer.removeOnGlobalLayoutListener(this);
+		}
 	}
 
 	public void setCompletions(List<String> completions, int position) {
