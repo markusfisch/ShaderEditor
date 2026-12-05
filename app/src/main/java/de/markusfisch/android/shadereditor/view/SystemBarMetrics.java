@@ -83,6 +83,12 @@ public class SystemBarMetrics {
 				toolbar.setPadding(0, top, 0, 0);
 				toolbar.getLayoutParams().height += top;
 			}
+			// Find, in the toolbar's place, once it was made.
+			View find = mainLayout.findViewById(R.id.find_bar);
+			if (find != null) {
+				find.setPadding(find.getPaddingLeft(), top,
+						find.getPaddingRight(), find.getPaddingBottom());
+			}
 
 			if (bottom > 0) {
 				mainLayout.setPadding(0, 0, 0, bottom);

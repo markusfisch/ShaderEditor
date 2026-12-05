@@ -56,6 +56,7 @@ import de.markusfisch.android.shadereditor.editor.LineMarks;
 import de.markusfisch.android.shadereditor.editor.LineStyles;
 import de.markusfisch.android.shadereditor.editor.LineStylesScheduler;
 import de.markusfisch.android.shadereditor.editor.Motion;
+import de.markusfisch.android.shadereditor.editor.Search;
 import de.markusfisch.android.shadereditor.editor.Text;
 import de.markusfisch.android.shadereditor.editor.TextInput;
 
@@ -203,6 +204,9 @@ public class CodeView extends View {
 	private boolean caretIntoViewWhenLaidOut;
 	private int axis;
 	private Document document;
+	// What Find marks on the lines on screen; nothing when empty.
+	private Search.Query found = Search.Query.NONE;
+	private Runnable documentShown;
 	private EditCommands commands;
 	private KeyCommands keys;
 	private int deadChar;
@@ -347,6 +351,23 @@ public class CodeView extends View {
 		}
 		accessibility.documentChanged();
 		invalidate();
+		if (documentShown != null) {
+			documentShown.run();
+		}
+	}
+
+	// None when null.
+	public void setOnDocumentShown(@Nullable Runnable shown) {
+		documentShown = shown;
+	}
+
+	// From the lines' own text in the frame that draws them; nothing for an
+	// empty query.
+	public void setFound(@NonNull Search.Query query) {
+		if (!query.equals(found)) {
+			found = query;
+			invalidate();
+		}
 	}
 
 	public void setInputType(int inputType) {
@@ -443,6 +464,33 @@ public class CodeView extends View {
 		scrollInside(scrollX, scrollY);
 	}
 
+	// As Find shows a match: its line stays where it is when all of it is on
+	// screen, else it jumps to a third of the way down.
+	public void showFound() {
+		if (document == null || getWidth() == 0 || getHeight() == 0) {
+			bringCaretIntoView();
+			return;
+		}
+		Text text = document.text();
+		int start = document.selection().start();
+		int n = text.lineOf(start);
+		int scrollY = getScrollY();
+		float top = lineTop(n) - scrollY;
+		if (top < 0 || top + appearance.lineHeight > getHeight()) {
+			scrollY = Math.round(lineTop(n) - getHeight() / 3f);
+		}
+		scroller.forceFinished(true);
+		scrollInside(getScrollX(), scrollY);
+		bringCaretIntoView();
+		// Its start too, which a long line can leave beside the screen.
+		float left = textLeft(text.lineCount());
+		float x = left + layoutOf(n).xOf(start - text.lineStart(n)) -
+				appearance.charWidth * 4;
+		if (x < getScrollX() + left) {
+			scrollInside((int) Math.floor(x - left), getScrollY());
+		}
+	}
+
 	// In pixels per second.
 	private void fling(int velocityX, int velocityY) {
 		scroller.fling(getScrollX(), getScrollY(), velocityX, velocityY,
@@ -460,7 +508,11 @@ public class CodeView extends View {
 	@Override
 	protected void onSizeChanged(int w, int h, int oldw, int oldh) {
 		super.onSizeChanged(w, h, oldw, oldh);
-		if (caretIntoViewWhenLaidOut || (h < oldh && isFocused())) {
+		if (h < oldh && !isFocused() && !found.isEmpty()) {
+			// The keyboard came up for Find's field after the jump: the
+			// match goes where Find puts one.
+			showFound();
+		} else if (caretIntoViewWhenLaidOut || (h < oldh && isFocused())) {
 			bringCaretIntoView();
 		} else {
 			scrollInside(getScrollX(), getScrollY());
@@ -855,6 +907,10 @@ public class CodeView extends View {
 				canvas.drawRect(clipLeft, top, right, top + lineHeight, fill);
 			}
 			canvas.translate(textLeft, top);
+			if (!found.isEmpty()) {
+				drawFound(canvas, s, layout, selStart - lineStart,
+						selEnd - lineStart);
+			}
 			if (selStart < selEnd && selStart <= lineEnd &&
 					selEnd > lineStart) {
 				fill.setColor(a.selectionColor);
@@ -909,6 +965,20 @@ public class CodeView extends View {
 		if (unrecorded) {
 			// Record the lines drawn directly in the frames to come.
 			postInvalidateOnAnimation();
+		}
+	}
+
+	// Marks the matches of found in line s, but the one that is the
+	// selection, which the selection marks.
+	private void drawFound(Canvas canvas, String s, LineLayout layout,
+			int selStart, int selEnd) {
+		fill.setColor(appearance.foundColor);
+		int length = found.text().length();
+		for (int at = Search.inLine(s, 0, found); at > -1;
+				at = Search.inLine(s, at + length, found)) {
+			if (at != selStart || at + length != selEnd) {
+				layout.drawSelection(canvas, at, at + length, fill);
+			}
 		}
 	}
 

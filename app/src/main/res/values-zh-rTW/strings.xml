@@ -89,6 +89,18 @@
 	<string name="copy_failed">Couldn\'t copy to clipboard</string>
 	<string name="a11y_code_line">Line %1$d of %2$d</string>
 	<string name="a11y_selected">Selected %1$s</string>
+	<string name="find">Find</string>
+	<string name="find_hint">Find</string>
+	<string name="find_close">Close find</string>
+	<string name="find_previous">Previous match</string>
+	<string name="find_next">Next match</string>
+	<string name="find_count">%1$d/%2$s</string>
+	<string name="find_many">9999+</string>
+	<string name="match_case">Match case</string>
+	<string name="whole_word">Whole word</string>
+	<string name="a11y_find_match">Match %1$d of %2$s, line %3$d</string>
+	<string name="a11y_find_none">No matches</string>
+	<string name="a11y_find_matches">Matches: %1$s</string>
 
 	<string name="run_auto">更改後自動執行</string>
 	<string name="run_manually">手動執行</string>

@@ -20,6 +20,13 @@
 
 			<include layout="@layout/toolbar_main" />
 
+			<!-- Find, in the toolbar's place while it is open. -->
+			<ViewStub
+				android:id="@+id/find_bar_stub"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout="@layout/find_bar" />
+
 			<!-- DrawerLayout with main content -->
 			<de.markusfisch.android.shadereditor.widget.TouchThruDrawerLayout
 				android:id="@+id/drawer_layout"

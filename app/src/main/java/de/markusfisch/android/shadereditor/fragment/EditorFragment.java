@@ -399,6 +399,12 @@ public class EditorFragment extends Fragment {
 		shaderEditor.addUniform(name);
 	}
 
+	// The code Find finds in: the new editor's; null for the old one.
+	@Nullable
+	public CodeView findableCode() {
+		return codeEditor != null ? (CodeView) editorContainer : null;
+	}
+
 	public boolean isCodeVisible() {
 		return editorContainer.getVisibility() == View.VISIBLE;
 	}
