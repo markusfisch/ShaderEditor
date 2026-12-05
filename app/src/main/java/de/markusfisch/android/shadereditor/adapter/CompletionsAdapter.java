@@ -19,7 +19,7 @@ import de.markusfisch.android.shadereditor.R;
 public class CompletionsAdapter extends ListAdapter<String, CompletionsAdapter.ViewHolder> {
 	@FunctionalInterface
 	public interface OnInsertListener {
-		void onInsert(@NonNull CharSequence sequence);
+		void onInsert(@NonNull CharSequence sequence, boolean completesWord);
 	}
 
 	private static final DiffUtil.ItemCallback<String> DIFF_CALLBACK = new StringDiffer();
@@ -59,7 +59,8 @@ public class CompletionsAdapter extends ListAdapter<String, CompletionsAdapter.V
 			btn = itemView.findViewById(R.id.btn);
 			btn.setOnClickListener((v) -> {
 				CharSequence text = btn.getText();
-				onInsertListener.onInsert(text.subSequence(position, text.length()));
+				onInsertListener.onInsert(text.subSequence(position, text.length()),
+						position > 0);
 			});
 			itemView.setOnTouchListener(new View.OnTouchListener() {
 				@SuppressLint("ClickableViewAccessibility")

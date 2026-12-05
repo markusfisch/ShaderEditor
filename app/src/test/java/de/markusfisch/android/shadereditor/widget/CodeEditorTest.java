@@ -42,4 +42,26 @@ public class CodeEditorTest {
 				inserted));
 		assertEquals(cut, document.text().toString());
 	}
+
+	// A completion tapped with the caret inside a word replaces the whole
+	// word, as a keyboard's suggestion does.
+	@Test
+	public void completionReplacesTheRestOfTheWord() {
+		assertEquals("x = smoothstep|(a, b, x);", complete(
+				"x = smo|othstep(a, b, x);", "othstep", true));
+		assertEquals("vec3|\nvec4", complete("ve|c4\nvec4", "c3", true));
+		assertEquals("vec3| v;", complete("ve| v;", "c3", true));
+		// The keys insert at the caret.
+		assertEquals("(|foo", complete("|foo", "(", false));
+	}
+
+	private static String complete(String state, String text,
+			boolean completesWord) {
+		int caret = state.indexOf('|');
+		Document document = new Document(Text.of(state.replace("|", "")));
+		document.select(caret, caret);
+		CodeEditor.insert(document, text, completesWord);
+		StringBuilder sb = new StringBuilder(document.text().toString());
+		return sb.insert(document.selection().head(), '|').toString();
+	}
 }

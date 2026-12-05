@@ -47,6 +47,13 @@ public class LexerCompletionTest {
 	}
 
 	@Test
+	public void wordEndStopsAtTheFirstOtherCharacter() {
+		assertEquals(13, GlslCompletion.wordEnd("vec4(tex_C0rd);", 7));
+		assertEquals(4, GlslCompletion.wordEnd("vec4(", 4));
+		assertEquals(5, GlslCompletion.wordEnd("vec4(", 5));
+	}
+
+	@Test
 	public void completeNothing() {
 		assertEquals(Collections.emptyList(), complete(""));
 		assertEquals(Collections.emptyList(), complete("xyz"));

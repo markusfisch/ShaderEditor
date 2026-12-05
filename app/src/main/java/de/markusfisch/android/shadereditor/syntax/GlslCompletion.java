@@ -26,6 +26,15 @@ public final class GlslCompletion {
 				text.charAt(end - 1) != '/';
 	}
 
+	/** Where the word that goes on at offset ends. */
+	public static int wordEnd(CharSequence text, int offset) {
+		while (offset < text.length() && (text.charAt(offset) == '_' ||
+				Character.isLetterOrDigit(text.charAt(offset)))) {
+			++offset;
+		}
+		return offset;
+	}
+
 	/** Words that start with prefix, directive names first in a directive. */
 	public static List<String> words(String prefix, boolean inDirective) {
 		if (!inDirective) {
