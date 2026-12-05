@@ -624,19 +624,44 @@ public class FindBar extends LinearLayout {
 				? value.getDimension(getResources().getDisplayMetrics())
 				: 48 * dp;
 		// The entries, and the list's padding above and below them.
-		return 2 * entry + 16 * dp <= room;
+		int entries = errorsButton() != null ? 3 : 2;
+		return entries * entry + 16 * dp <= room;
+	}
+
+	@Nullable
+	private View errorsButton() {
+		View errors = toolbar != null
+				? toolbar.findViewById(R.id.show_errors)
+				: null;
+		return errors != null && errors.getVisibility() == VISIBLE
+				? errors
+				: null;
 	}
 
 	// Show the menu; with sentAway, the keyboard comes back when it
 	// closes.
 	private void showMenu(@NonNull View anchor, boolean sentAway) {
+		boolean[] typeOn = {sentAway};
 		PopupMenu popup = new PopupMenu(getContext(), anchor);
 		popup.getMenu().add(0, R.string.match_case, 0, R.string.match_case)
 				.setCheckable(true).setChecked(matchCase);
 		popup.getMenu().add(0, R.string.whole_word, 0, R.string.whole_word)
 				.setCheckable(true).setChecked(wholeWord);
+		// The toolbar's error button stands in its place, so the list of
+		// errors stays one tap away while Find is open.
+		View errors = errorsButton();
+		if (errors != null) {
+			popup.getMenu().add(1, R.string.show_errors, 1,
+					R.string.show_errors);
+		}
 		popup.setOnMenuItemClickListener(item -> {
-			if (item.getItemId() == R.string.match_case) {
+			int id = item.getItemId();
+			if (id == R.string.show_errors) {
+				// Their list opens in place of typing.
+				typeOn[0] = false;
+				errors.performClick();
+				return true;
+			} else if (id == R.string.match_case) {
 				matchCase = !matchCase;
 			} else {
 				wholeWord = !wholeWord;
@@ -645,7 +670,7 @@ public class FindBar extends LinearLayout {
 			return true;
 		});
 		popup.setOnDismissListener(menu -> {
-			if (sentAway && state.open()) {
+			if (typeOn[0] && state.open()) {
 				showKeyboardWithFocus(field);
 			}
 		});
