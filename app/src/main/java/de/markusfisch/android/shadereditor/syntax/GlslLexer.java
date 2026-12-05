@@ -6,7 +6,8 @@ import java.util.Arrays;
  * Tokenizer for GLSL. It accepts any text and never throws. A token never
  * spans a line end, except a comment, and a name followed by another name
  * is only taken for a type name on the same line, so the tokens of a line
- * depend on the lines before it only through comments and directives.
+ * depend on the lines before it only through comments, directives and line
+ * continuations.
  */
 public final class GlslLexer {
 	private static final String OPERATORS = "<>+-*/%&|^=!,~;:?(){}[].";
@@ -15,7 +16,9 @@ public final class GlslLexer {
 	private static final int LINE_COMMENT = 2;
 	private static final int DIRECTIVE = 4;
 	private static final int DIRECTIVE_NAME = 8;
-	private static final int KIND_SHIFT = 4;
+	private static final int LINE_STARTED = 16;
+	private static final int SPLIT = 32;
+	private static final int KIND_SHIFT = 6;
 	// What the last token outside directives was, for the guess of type
 	// names and field selections.
 	private static final int OTHER = 0;
@@ -34,6 +37,9 @@ public final class GlslLexer {
 	private boolean directive;
 	private boolean lineStart = true;
 	private boolean nameExpected;
+	// The last character was a slash, or a star in a block comment, and
+	// only line continuations followed it.
+	private boolean split;
 	private int last = -1;
 	private int lastKind = OTHER;
 	// The comment that the end of the text leaves open, or 0.
@@ -66,11 +72,12 @@ public final class GlslLexer {
 				out.starts, out.ends, out.kinds);
 		lexer.directive = (state & DIRECTIVE) != 0;
 		lexer.nameExpected = (state & DIRECTIVE_NAME) != 0;
+		lexer.lineStart = (state & LINE_STARTED) == 0;
+		lexer.split = (state & SPLIT) != 0;
 		lexer.lastKind = state >> KIND_SHIFT;
 		int i = 0;
 		if ((state & BLOCK_COMMENT) != 0) {
 			lexer.add(0, 0, Style.COMMENT);
-			lexer.directive = false;
 			i = lexer.ends[0] = lexer.blockCommentEnd(0);
 		} else if ((state & LINE_COMMENT) != 0) {
 			i = lexer.add(0, lexer.lineCommentEnd(0), Style.COMMENT);
@@ -84,14 +91,19 @@ public final class GlslLexer {
 		}
 		int next = (lexer.lastKind == NAME ? OTHER : lexer.lastKind)
 				<< KIND_SHIFT;
-		if (lexer.open == BLOCK_COMMENT) {
-			// The comment keeps the directive it started in.
-			next |= BLOCK_COMMENT | ((lexer.kinds[lexer.size - 1] &
-					Tokens.IN_DIRECTIVE) != 0 ? DIRECTIVE : 0);
-		} else if (lexer.open == LINE_COMMENT) {
+		if (lexer.open == LINE_COMMENT) {
 			next |= LINE_COMMENT | (lexer.directive ? DIRECTIVE : 0);
-		} else if (continued && lexer.directive) {
-			next |= DIRECTIVE | (lexer.nameExpected ? DIRECTIVE_NAME : 0);
+		} else if (continued || lexer.open == BLOCK_COMMENT) {
+			next |= lexer.open;
+			if (lexer.directive) {
+				next |= DIRECTIVE | (lexer.nameExpected ? DIRECTIVE_NAME : 0);
+			} else if (!lexer.lineStart) {
+				next |= LINE_STARTED;
+			}
+			int end = line.length() - 1;
+			if (lexer.split && end > -1 && line.charAt(end) == '\\') {
+				next |= SPLIT;
+			}
 		}
 		return next;
 	}
@@ -109,20 +121,24 @@ public final class GlslLexer {
 	private int run(int i) {
 		while (i < length) {
 			char c = text.charAt(i);
+			boolean slash = split;
+			split = false;
 			if (c == '\n' || c == '\r') {
 				i = afterLineEnd(i);
 				startLine(false);
 			} else if (c == '\\' && isLineEnd(i + 1)) {
 				i = afterLineEnd(i + 1);
 				startLine(true);
+				split = slash;
 			} else if (Character.isWhitespace(c)) {
 				++i;
-			} else if (c == '/' && charAt(i + 1) == '/') {
-				i = add(i, lineCommentEnd(i + 2), Style.COMMENT);
-			} else if (c == '/' && charAt(i + 1) == '*') {
+			} else if (c == '/' && (slash || charAt(i + 1) == '/')) {
+				i = add(i, lineCommentEnd(i + 1), Style.COMMENT);
+			} else if (c == '/' && charAt(i + 1) == '*' || c == '*' && slash) {
 				add(i, i + 2, Style.COMMENT);
-				i = ends[size - 1] = blockCommentEnd(i + 2);
+				i = ends[size - 1] = blockCommentEnd(c == '*' ? i + 1 : i + 2);
 			} else {
+				split = c == '/';
 				i = token(i, c);
 			}
 		}
@@ -132,8 +148,8 @@ public final class GlslLexer {
 	private void startLine(boolean continued) {
 		if (!continued) {
 			directive = false;
+			lineStart = true;
 		}
-		lineStart = true;
 		if (lastKind == NAME) {
 			lastKind = OTHER;
 		}
@@ -279,10 +295,17 @@ public final class GlslLexer {
 	private int blockCommentEnd(int i) {
 		for (; i < length; ++i) {
 			char c = text.charAt(i);
-			if (c == '*' && charAt(i + 1) == '/') {
-				return i + 2;
-			} else if (c == '\n' || c == '\r') {
-				startLine(false);
+			if (c == '/' && split) {
+				split = false;
+				return i + 1;
+			} else if (c == '\\' && isLineEnd(i + 1)) {
+				i = afterLineEnd(i + 1) - 1;
+				startLine(true);
+			} else {
+				split = c == '*';
+				if (c == '\n' || c == '\r') {
+					startLine(true);
+				}
 			}
 		}
 		open = BLOCK_COMMENT;
