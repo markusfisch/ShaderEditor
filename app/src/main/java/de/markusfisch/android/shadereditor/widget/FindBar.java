@@ -12,6 +12,7 @@ import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -67,6 +68,7 @@ public class FindBar extends LinearLayout {
 	private static final int MAIN_LINES = 200;
 	// The longest selection Find starts with.
 	private static final int MAX_SELECTED = 200;
+	private static final long FADE_IN = 100;
 
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final Executor thread = new ThreadPoolExecutor(0, 1, 1,
@@ -292,8 +294,7 @@ public class FindBar extends LinearLayout {
 			row.setMinimumHeight(toolbar.getHeight() -
 					toolbar.getPaddingTop());
 		}
-		toolbar.setVisibility(GONE);
-		setVisibility(VISIBLE);
+		swap(toolbar, this);
 		// The keys of a keyboard go there from now on.
 		typing.requestFocus();
 		if (typing != code) {
@@ -327,9 +328,8 @@ public class FindBar extends LinearLayout {
 				shown.requestFocus();
 			}
 		}
-		setVisibility(GONE);
 		if (toolbar != null) {
-			toolbar.setVisibility(VISIBLE);
+			swap(this, toolbar);
 		}
 	}
 
@@ -673,5 +673,19 @@ public class FindBar extends LinearLayout {
 						}
 					}
 				});
+	}
+
+	// Puts in in the place of out and fades its content in. At once, so
+	// that a key typed right after Ctrl+F goes to the field and not over
+	// the selection in the code.
+	private static void swap(@NonNull View out, @NonNull View in) {
+		out.setVisibility(GONE);
+		in.setVisibility(VISIBLE);
+		ViewGroup content = (ViewGroup) in;
+		for (int i = content.getChildCount(); i-- > 0; ) {
+			View child = content.getChildAt(i);
+			child.setAlpha(0);
+			child.animate().alpha(1).setDuration(FADE_IN);
+		}
 	}
 }
