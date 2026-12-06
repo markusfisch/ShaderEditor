@@ -72,7 +72,7 @@ public class SystemBarMetrics {
 			int right = systemBarsInsets.right;
 			int bottom = systemBarsInsets.bottom;
 
-			mainLayout.setPadding(left, top, right, bottom);
+			mainLayout.setPadding(left, 0, right, bottom);
 			if (windowInsets != null) {
 				windowInsets.set(left, top, right, bottom);
 			}
@@ -91,7 +91,6 @@ public class SystemBarMetrics {
 			}
 
 			if (bottom > 0) {
-				mainLayout.setPadding(0, 0, 0, bottom);
 				if (navbar != null) {
 					navbar.getLayoutParams().height = bottom;
 				}
