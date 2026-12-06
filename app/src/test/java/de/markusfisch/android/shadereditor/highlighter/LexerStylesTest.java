@@ -165,10 +165,31 @@ public class LexerStylesTest {
 	}
 
 	@Test
+	public void continuedCommentStart() {
+		assertStyles(
+				"/\\\n/ a\n/\\\n* b *\\\n/ c",
+				"...ccc....cccccccc..");
+	}
+
+	@Test
+	public void hashAfterAContinuedLine() {
+		assertStyles(
+				"a = b \\\n#c;\n\\\n#define X",
+				"........x.....ddddddd..");
+	}
+
+	@Test
+	public void blockCommentInsideADirective() {
+		assertStyles(
+				"#define A /* c\n*/ x.y",
+				"ddddddd...ccccccc....");
+	}
+
+	@Test
 	public void hashInsideALine() {
 		assertStyles(
-				"x # y",
-				"..x..");
+				"x # y\nx /*\n*/ # y",
+				"..x.....ccccc.x..");
 	}
 
 	@Test

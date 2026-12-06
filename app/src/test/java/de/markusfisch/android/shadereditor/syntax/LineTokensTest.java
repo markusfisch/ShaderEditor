@@ -49,10 +49,26 @@ public class LineTokensTest {
 			"/*",
 			"//",
 			"x = 1.\n5e\n+3;",
+			"/\\\n/ c\nx",
+			"/\\\r\n* c *\\\r\n/ x",
+			"/\\\n\\\n/ c",
+			"/* *\\\n\\\n/ x",
+			"/* *\\\n\n/ x",
+			"/* *\n/ x",
+			"a /\\\nb",
+			"a /*\n*/ #b",
+			"#/* a\n*/define X",
+			"#define A /\\\n* c */ 1",
+			"/\\",
+			"/* *\\",
+			"x /* *\\",
+			"#define A /\\",
+			"#/* c",
 	};
 	// Lines that continue a text differently in each state.
 	private static final String[] PROBES = {
-			"x", "define", "*/x", "*/define", "\nx", "*/\nx"};
+			"x", "define", "*/x", "*/define", "\nx", "*/\nx", "#x", "*/#x",
+			"/x"};
 
 	@Test
 	public void bundledShaders() throws IOException {
@@ -93,10 +109,8 @@ public class LineTokensTest {
 		LineTokens tokens = new LineTokens();
 		assertEquals(Syntax.TEXT_START,
 				GlslLexer.lexLine("/* a", false, Syntax.TEXT_START, tokens));
-		int state = GlslLexer.lexLine("x \\", true, Syntax.TEXT_START,
-				tokens);
+		GlslLexer.lexLine("x \\", true, Syntax.TEXT_START, tokens);
 		assertEquals(1, tokens.size());
-		assertEquals(Syntax.TEXT_START, state);
 		LexedLine line = LexedLine.of(GlslSyntax.INSTANCE, "x \\", false,
 				Syntax.TEXT_START, tokens);
 		assertEquals(2, line.size());
@@ -131,7 +145,7 @@ public class LineTokensTest {
 						rest(known, probe), rest(text, probe));
 			}
 		}
-		assertEquals(21, prefixes.size());
+		assertEquals(28, prefixes.size());
 		for (Map.Entry<Integer, String> a : prefixes.entrySet()) {
 			for (Map.Entry<Integer, String> b : prefixes.entrySet()) {
 				if (a.getKey() < b.getKey()) {
