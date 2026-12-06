@@ -228,6 +228,9 @@
 
 	<!-- LoadSampleFragment -->
 	<string name="load_sample">Загрузить пример</string>
+	<string name="samples_section_start_here">Start here</string>
+	<string name="samples_section_device_inputs">Device inputs</string>
+	<string name="samples_section_techniques">Techniques</string>
 	<string name="sample_battery_name">Баттарея</string>
 	<string name="sample_battery_rationale">Горизонтальный показатель заряда аккамулятора</string>
 	<string name="sample_camera_back_name">Задняя камера</string>
