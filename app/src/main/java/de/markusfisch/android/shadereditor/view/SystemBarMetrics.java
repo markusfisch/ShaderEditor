@@ -63,6 +63,15 @@ public class SystemBarMetrics {
 			@Nullable final View toolbar,
 			@Nullable final View navbar,
 			@Nullable final Rect windowInsets) {
+		final View drawer = mainLayout.findViewById(R.id.menu_frame);
+		final View extraKeys = mainLayout.findViewById(R.id.extra_keys);
+		final int extraKeysPadding = extraKeys != null
+				? extraKeys.getPaddingLeft()
+				: 0;
+		// The main layout's editor keeps out of the cutout by itself.
+		final View content = drawer == null
+				? mainLayout.findViewById(R.id.content_frame)
+				: null;
 		ViewCompat.setOnApplyWindowInsetsListener(mainLayout, (v, insets) -> {
 			Insets systemBarsInsets = insets.getInsets(
 					WindowInsetsCompat.Type.systemBars() |
@@ -71,10 +80,12 @@ public class SystemBarMetrics {
 			int top = systemBarsInsets.top;
 			int right = systemBarsInsets.right;
 			int bottom = systemBarsInsets.bottom;
+			Insets cutout = getCutoutInsets(insets);
 
 			mainLayout.setPadding(left, 0, right, bottom);
 			if (windowInsets != null) {
-				windowInsets.set(left, top, right, bottom);
+				windowInsets.set(left + cutout.left, top,
+						right + cutout.right, bottom);
 			}
 
 			if (toolbar != null &&
@@ -86,8 +97,23 @@ public class SystemBarMetrics {
 			// Find, in the toolbar's place, once it was made.
 			View find = mainLayout.findViewById(R.id.find_bar);
 			if (find != null) {
-				find.setPadding(find.getPaddingLeft(), top,
-						find.getPaddingRight(), find.getPaddingBottom());
+				find.setPadding(cutout.left, top,
+						cutout.right, find.getPaddingBottom());
+			}
+			if (toolbar != null) {
+				toolbar.setPadding(cutout.left, toolbar.getPaddingTop(),
+						cutout.right, 0);
+			}
+			if (drawer != null) {
+				drawer.setPadding(cutout.left, 0, 0, 0);
+			}
+			if (extraKeys != null) {
+				extraKeys.setPadding(extraKeysPadding + cutout.left,
+						extraKeys.getPaddingTop(), cutout.right,
+						extraKeys.getPaddingBottom());
+			}
+			if (content != null) {
+				content.setPadding(cutout.left, 0, cutout.right, 0);
 			}
 
 			if (bottom > 0) {
@@ -98,5 +124,14 @@ public class SystemBarMetrics {
 
 			return insets;
 		});
+	}
+
+	// In landscape, a camera cutout is at a side, outside the system bars.
+	public static Insets getCutoutInsets(@NonNull WindowInsetsCompat insets) {
+		Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+		Insets cutout = insets.getInsets(
+				WindowInsetsCompat.Type.displayCutout());
+		return Insets.of(Math.max(0, cutout.left - bars.left), 0,
+				Math.max(0, cutout.right - bars.right), 0);
 	}
 }

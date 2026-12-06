@@ -329,8 +329,8 @@ public class FindBar extends LinearLayout {
 			search();
 		}
 		field.selectAll();
-		setPadding(getPaddingLeft(), toolbar.getPaddingTop(),
-				getPaddingRight(), getPaddingBottom());
+		setPadding(toolbar.getPaddingLeft(), toolbar.getPaddingTop(),
+				toolbar.getPaddingRight(), getPaddingBottom());
 		// Not laid out yet when the screen was made again.
 		if (toolbar.getHeight() > 0) {
 			row.setMinimumHeight(toolbar.getHeight() -

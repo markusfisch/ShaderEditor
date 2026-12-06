@@ -10,6 +10,8 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
@@ -24,6 +26,7 @@ import de.markusfisch.android.shadereditor.editor.Document;
 import de.markusfisch.android.shadereditor.opengl.ShaderError;
 import de.markusfisch.android.shadereditor.preference.Preferences;
 import de.markusfisch.android.shadereditor.view.SoftKeyboard;
+import de.markusfisch.android.shadereditor.view.SystemBarMetrics;
 import de.markusfisch.android.shadereditor.view.UndoRedo;
 import de.markusfisch.android.shadereditor.widget.CodeEditor;
 import de.markusfisch.android.shadereditor.widget.CodeView;
@@ -65,9 +68,22 @@ public class EditorFragment extends Fragment {
 
 	@Override
 	public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
-		if (ShaderEditorApp.preferences.useNewEditor()) {
-			return createCodeEditor(inflater, container, state);
-		}
+		View view = ShaderEditorApp.preferences.useNewEditor()
+				? createCodeEditor(inflater, container, state)
+				: createEditor(inflater, container, state);
+		int left = editorContainer.getPaddingLeft();
+		int right = editorContainer.getPaddingRight();
+		ViewCompat.setOnApplyWindowInsetsListener(editorContainer, (v, insets) -> {
+			Insets cutout = SystemBarMetrics.getCutoutInsets(insets);
+			v.setPadding(left + cutout.left, v.getPaddingTop(),
+					right + cutout.right, v.getPaddingBottom());
+			return insets;
+		});
+		return view;
+	}
+
+	private View createEditor(LayoutInflater inflater, ViewGroup container,
+			Bundle state) {
 		View view = inflater.inflate(R.layout.fragment_editor, container, false);
 
 		getChildFragmentManager().setFragmentResultListener(ErrorListModal.RESULT,
