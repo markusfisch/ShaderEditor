@@ -406,6 +406,10 @@ public class CodeView extends View {
 		appearanceChanged();
 	}
 
+	public int getLineHeight() {
+		return appearance.lineHeight;
+	}
+
 	public void setFontFeatureSettings(@Nullable String settings) {
 		appearance.paint.setFontFeatureSettings(settings);
 		appearanceChanged();
