@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- In the toolbar's place while Find is open: close, the field with
-the count, previous, next and the menu, in the order TalkBack reads. -->
+the count, previous, next and the menu, in the order TalkBack reads;
+under them, when chosen in the menu, the row that replaces. -->
 <de.markusfisch.android.shadereditor.widget.FindBar
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -86,5 +87,52 @@ the count, previous, next and the menu, in the order TalkBack reads. -->
 			android:contentDescription="@string/menu_btn"
 			app:icon="@drawable/ic_more_vert"
 			app:iconSize="24dp" />
+	</LinearLayout>
+
+	<!-- The field lines up with the find field. -->
+	<LinearLayout
+		android:id="@+id/replace_row"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:gravity="center_vertical"
+		android:minHeight="56dp"
+		android:orientation="horizontal"
+		android:paddingStart="52dp"
+		android:paddingEnd="4dp"
+		android:visibility="gone">
+
+		<EditText
+			android:id="@+id/replace_field"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="12dp"
+			android:layout_weight="1"
+			android:background="@null"
+			android:hint="@string/replace_with"
+			android:imeOptions="actionDone|flagNoExtractUi"
+			android:importantForAutofill="no"
+			android:inputType="text|textNoSuggestions|textVisiblePassword"
+			android:minHeight="48dp"
+			android:paddingVertical="8dp"
+			android:singleLine="true"
+			android:textAppearance="?attr/textAppearanceBodyLarge"
+			android:textColor="?attr/colorOnSurface"
+			android:textColorHint="?attr/colorOnSurfaceVariant" />
+
+		<Button
+			android:id="@+id/replace_one"
+			style="@style/Widget.Material3.Button.TextButton"
+			android:layout_width="wrap_content"
+			android:layout_height="48dp"
+			android:layout_marginStart="8dp"
+			android:text="@string/replace" />
+
+		<Button
+			android:id="@+id/replace_all"
+			style="@style/Widget.Material3.Button.TextButton"
+			android:layout_width="wrap_content"
+			android:layout_height="48dp"
+			android:contentDescription="@string/a11y_replace_all"
+			android:text="@string/replace_all_short" />
 	</LinearLayout>
 </de.markusfisch.android.shadereditor.widget.FindBar>

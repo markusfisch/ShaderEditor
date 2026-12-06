@@ -97,6 +97,72 @@ public class SearchTest {
 	}
 
 	@Test
+	public void replaceAllIsOneChangeAndOneUndo() {
+		Document document = new Document(Text.of(
+				"vec4 a = texture2D(t, uv);\nfloat b;\nvec4 c = TEXTURE2D(u);"));
+		String before = document.text().toString();
+		Search.Replace all = Search.replaceAll(Search.all(document.text(),
+				query("texture2D", false, true), Integer.MAX_VALUE, GO_ON),
+				"texture");
+		document.replace(all.from(), all.to(), all.text());
+		assertEquals("vec4 a = texture(t, uv);\nfloat b;\nvec4 c = texture(u);",
+				document.text().toString());
+		document.undo();
+		assertEquals(before, document.text().toString());
+		assertFalse(document.canUndo());
+		assertNull(Search.replaceAll(Search.all(document.text(),
+				query("zzz", true, false), GO_ON), "y"));
+	}
+
+	@Test
+	public void replaceAllKeepsAPlaceInTheText() {
+		Search.Matches matches = Search.all(Text.of("a col b\ncol = col;"),
+				query("col", true, false), GO_ON);
+		// "a color b\ncolor = color;"
+		int[][] places = {{0, 0}, {2, 2}, {3, 2}, {5, 7}, {8, 10}, {14, 18},
+				{17, 23}};
+		for (int[] place : places) {
+			assertEquals(place[1],
+					Search.afterReplaceAll(matches, 5, place[0]));
+		}
+	}
+
+	@Test
+	public void aMatchIsTheWholeRangeOnly() {
+		Text text = Text.of("radius rad");
+		Search.Query rad = query("RAD", false, true);
+		assertTrue(Search.isMatch(text, rad, 7, 10));
+		assertFalse(Search.isMatch(text, rad, 0, 3));
+		assertFalse(Search.isMatch(text, rad, 7, 7));
+		assertFalse(Search.isMatch(text, rad, 6, 9));
+		assertFalse(Search.isMatch(text, Search.Query.NONE, 7, 7));
+	}
+
+	@Test
+	public void aCompleteCountReplacesAsAFreshScanDoes() {
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < 1500; ++i) {
+			sb.append("float radius").append(i)
+					.append(" = Radius * _radius + radius;\n");
+		}
+		Text text = Text.of(sb);
+		for (boolean matchCase : new boolean[]{false, true}) {
+			for (boolean wholeWord : new boolean[]{false, true}) {
+				Search.Query query = query("radius", matchCase, wholeWord);
+				Search.Matches counted = Search.all(text, query, GO_ON);
+				assertFalse(counted.more());
+				Search.Replace reused = Search.replaceAll(counted, "r");
+				Search.Replace fresh = Search.replaceAll(Search.all(text,
+						query, Integer.MAX_VALUE, GO_ON), "r");
+				assertEquals(fresh.from(), reused.from());
+				assertEquals(fresh.to(), reused.to());
+				assertEquals(fresh.text().toString(),
+						reused.text().toString());
+			}
+		}
+	}
+
+	@Test
 	public void aCancelledSearchHasNoResult() {
 		assertNull(Search.all(DISC, query("radius", false, false),
 				() -> true));

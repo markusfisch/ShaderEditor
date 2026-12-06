@@ -155,9 +155,13 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	public boolean onKeyShortcut(int keyCode, KeyEvent event) {
-		if (keyCode == KeyEvent.KEYCODE_F && event.isCtrlPressed() &&
-				!event.isAltPressed() && editorFragment.findableCode() != null) {
+		if ((keyCode == KeyEvent.KEYCODE_F || keyCode == KeyEvent.KEYCODE_H) &&
+				event.isCtrlPressed() && !event.isAltPressed() &&
+				editorFragment.findableCode() != null) {
 			find();
+			if (keyCode == KeyEvent.KEYCODE_H && findBar != null) {
+				findBar.showReplace();
+			}
 			return true;
 		}
 		return super.onKeyShortcut(keyCode, event);

@@ -292,6 +292,20 @@ public final class Document {
 		endBatch();
 	}
 
+	// Whether the text stays within MAX_BYTES with that many bytes more; if
+	// not, the listeners are told why.
+	public boolean mayGrow(long grown) {
+		if (grown <= 0 || bytes + grown <= MAX_BYTES) {
+			return true;
+		}
+		String reason = "the text would be larger than " +
+				MAX_BYTES / (1024 * 1024) + " MiB";
+		for (Listener listener : listeners) {
+			listener.onRefused(reason);
+		}
+		return false;
+	}
+
 	private boolean edit(int from, int to, Text text, long textBytes,
 			boolean typed) {
 		Change change = new Change(from, this.text.slice(from, to), text);
@@ -301,12 +315,7 @@ public final class Document {
 			return true;
 		}
 		long grown = textBytes - removedBytes(change);
-		if (grown > 0 && bytes + grown > MAX_BYTES) {
-			String reason = "the text would be larger than " +
-					MAX_BYTES / (1024 * 1024) + " MiB";
-			for (Listener listener : listeners) {
-				listener.onRefused(reason);
-			}
+		if (!mayGrow(grown)) {
 			return false;
 		}
 		beginBatch();
