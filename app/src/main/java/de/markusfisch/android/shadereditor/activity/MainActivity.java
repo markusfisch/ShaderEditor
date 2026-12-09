@@ -270,16 +270,12 @@ public class MainActivity extends AppCompatActivity {
 			@Override
 			public void onFramesPerSecond(int fps) {
 				if (fps > 0) {
-					ShaderEditorApp.preferences.setPendingCrashShaderId(0);
 					uiManager.setToolbarSubtitle(fps + " fps");
 				}
 			}
 
 			@Override
 			public void onInfoLog(@NonNull List<ShaderError> infoLog) {
-				if (!infoLog.isEmpty()) {
-					ShaderEditorApp.preferences.setPendingCrashShaderId(0);
-				}
 				runOnUiThread(() -> {
 					editorFragment.setErrors(infoLog);
 					showErrors.setVisibility(editorFragment.hasErrors()
@@ -294,6 +290,11 @@ public class MainActivity extends AppCompatActivity {
 			@Override
 			public void onQualityChanged(float quality) {
 				shaderManager.setQuality(quality);
+			}
+
+			@Override
+			public void onShaderSettled() {
+				ShaderEditorApp.preferences.setPendingCrashShaderId(0);
 			}
 
 			private void showError(String error) {

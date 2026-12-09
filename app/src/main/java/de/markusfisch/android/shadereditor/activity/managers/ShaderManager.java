@@ -502,7 +502,8 @@ public class ShaderManager {
 	private void updatePendingCrashShaderId() {
 		ShaderEditorApp.preferences.setPendingCrashShaderId(
 				ShaderEditorApp.preferences.doesRunInBackground() &&
-						selectedShaderId > 0
+						selectedShaderId > 0 &&
+						!shaderViewManager.hasShaderSettled()
 						? selectedShaderId
 						: 0);
 	}

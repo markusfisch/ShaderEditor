@@ -1,6 +1,8 @@
 package de.markusfisch.android.shadereditor.activity.managers;
 
 import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -24,6 +26,10 @@ public class ShaderViewManager {
 		void onInfoLog(@NonNull List<ShaderError> infoLog);
 
 		void onQualityChanged(float quality);
+
+		// The shader that is set now drew its first frame or will never
+		// draw one. Invoked on the main thread.
+		void onShaderSettled();
 	}
 
 	@NonNull
@@ -35,6 +41,7 @@ public class ShaderViewManager {
 	@NonNull
 	private float[] qualityValues;
 	private float quality = 1f;
+	private int settledGeneration = -1;
 
 	public ShaderViewManager(@NonNull Activity activity,
 			@NonNull ShaderView shaderView,
@@ -75,6 +82,11 @@ public class ShaderViewManager {
 		shaderView.setVisibility(visible ? View.VISIBLE : View.GONE);
 	}
 
+	public boolean hasShaderSettled() {
+		return settledGeneration ==
+				shaderView.getRenderer().getShaderGeneration();
+	}
+
 	public byte[] getThumbnail() {
 		return shaderView.getRenderer().getThumbnail();
 	}
@@ -90,6 +102,7 @@ public class ShaderViewManager {
 	}
 
 	private void initShaderView() {
+		var mainHandler = new Handler(Looper.getMainLooper());
 		shaderView.getRenderer().setOnRendererListener(new ShaderRenderer.OnRendererListener() {
 			@Override
 			public void onFramesPerSecond(int fps) {
@@ -99,6 +112,18 @@ public class ShaderViewManager {
 			@Override
 			public void onInfoLog(@NonNull List<ShaderError> infoLog) {
 				listener.onInfoLog(infoLog);
+			}
+
+			@Override
+			public void onShaderSettled(int generation) {
+				// A shader that was replaced in the meantime must not
+				// count for the one that replaced it.
+				mainHandler.post(() -> {
+					settledGeneration = generation;
+					if (hasShaderSettled()) {
+						listener.onShaderSettled();
+					}
+				});
 			}
 		});
 	}

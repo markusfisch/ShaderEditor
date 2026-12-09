@@ -25,6 +25,11 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 		void onInfoLog(@NonNull List<ShaderError> error);
 
 		void onFramesPerSecond(int fps);
+
+		// The shader of this generation drew its first frame or will
+		// never draw one.
+		default void onShaderSettled(int generation) {
+		}
 	}
 
 	public static final String UNIFORM_BACKBUFFER = "backbuffer";
@@ -88,6 +93,9 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 	@NonNull
 	private BuiltinUniforms.SurfaceState surfaceState =
 			BuiltinUniforms.SurfaceState.empty();
+	private volatile int shaderGeneration;
+	private int loadedGeneration;
+	private boolean settled = true;
 	private long lastRender;
 	private byte[] thumbnail = new byte[1];
 	private boolean captureThumbnail;
@@ -111,6 +119,12 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 		setQuality(quality);
 		programManager.setFragmentShader(source);
 		resetFps();
+		++shaderGeneration;
+	}
+
+	// A new one for every shader that is set.
+	public int getShaderGeneration() {
+		return shaderGeneration;
 	}
 
 	public long getRuntimeNanos() {
@@ -143,6 +157,8 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 			submitErrors(thumbnailErrors);
 		}
 
+		loadedGeneration = shaderGeneration;
+		settled = false;
 		if (programManager.hasPreparedShader()) {
 			resetFps();
 			var reloadResult = programManager.reload(context, device);
@@ -154,10 +170,13 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 						programManager.getMainProgram(),
 						programManager.getFTimeMax(),
 						programManager.getTextureResources());
-			} else if (!reloadResult.programErrors().isEmpty()) {
+				return;
+			}
+			if (!reloadResult.programErrors().isEmpty()) {
 				submitErrors(reloadResult.programErrors());
 			}
 		}
+		settle();
 	}
 
 	@Override
@@ -218,6 +237,7 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 				frame.surfaceHeight());
 		captureThumbnail();
 		renderPipeline.swapTargets();
+		settle();
 
 		if (onRendererListener != null) {
 			updateFps(frame.now());
@@ -257,6 +277,15 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 		samples = 0;
 		lastFps = 0;
 		nextFpsUpdate = 0;
+	}
+
+	private void settle() {
+		if (!settled) {
+			settled = true;
+			if (onRendererListener != null) {
+				onRendererListener.onShaderSettled(loadedGeneration);
+			}
+		}
 	}
 
 	private void submitErrors(@NonNull List<ShaderError> errors) {
