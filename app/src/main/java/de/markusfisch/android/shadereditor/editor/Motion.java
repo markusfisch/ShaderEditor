@@ -194,7 +194,12 @@ public final class Motion {
 
 		@Override
 		public int before(String line, int offset) {
-			return iterate(line).preceding(offset);
+			BreakIterator it = iterate(line);
+			// Java's grapheme iterator (20 on) answers DONE for the end
+			// when it already stands there, as after following() did reach
+			// it; moving it away first gives the right boundary.
+			it.first();
+			return it.preceding(offset);
 		}
 
 		private BreakIterator iterate(String line) {
