@@ -98,7 +98,8 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 	private boolean settled = true;
 	private boolean drewFrame;
 	private long lastRender;
-	private byte[] thumbnail = new byte[1];
+	@Nullable
+	private byte[] thumbnail;
 	private boolean captureThumbnail;
 	private volatile long nextFpsUpdate;
 	private volatile float sum;
@@ -269,16 +270,18 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 		builtinUniforms.updateOffset(x, y);
 	}
 
+	// Null if no frame was drawn in time, rather than an older image.
+	@Nullable
 	public byte[] getThumbnail() {
 		synchronized (thumbnailLock) {
+			thumbnail = null;
 			captureThumbnail = true;
 			try {
 				thumbnailLock.wait(1000);
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
-				captureThumbnail = false;
-				return null;
 			}
+			captureThumbnail = false;
 			return thumbnail;
 		}
 	}

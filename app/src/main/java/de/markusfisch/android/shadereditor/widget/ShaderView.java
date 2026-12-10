@@ -69,6 +69,10 @@ public class ShaderView extends GLSurfaceView {
 		}
 	}
 
+	public boolean isPaused() {
+		return paused;
+	}
+
 	public ShaderRenderer getRenderer() {
 		return renderer;
 	}

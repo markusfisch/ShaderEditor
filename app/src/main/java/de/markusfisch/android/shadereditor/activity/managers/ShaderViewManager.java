@@ -111,8 +111,12 @@ public class ShaderViewManager {
 				shaderView.getRenderer().getShaderGeneration();
 	}
 
+	// Null while paused, since no frame would be drawn to capture.
+	@Nullable
 	public byte[] getThumbnail() {
-		return shaderView.getRenderer().getThumbnail();
+		return shaderView.isPaused()
+				? null
+				: shaderView.getRenderer().getThumbnail();
 	}
 
 	public void setQuality(float quality) {
