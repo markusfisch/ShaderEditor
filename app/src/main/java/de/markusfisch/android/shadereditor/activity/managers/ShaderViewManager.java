@@ -57,12 +57,13 @@ public class ShaderViewManager {
 	}
 
 	public void onPause() {
-		// What the renderer told before must not reach an activity that
-		// is gone already.
-		mainHandler.removeCallbacksAndMessages(null);
 		if (shaderView.getVisibility() == View.VISIBLE) {
 			shaderView.onPause();
 		}
+		// What the renderer told before must not reach an activity that
+		// is gone already, or count for the shader loaded on resume. The
+		// GL thread is paused now and tells nothing more.
+		mainHandler.removeCallbacksAndMessages(null);
 	}
 
 	public void onResume() {
