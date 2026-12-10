@@ -170,6 +170,9 @@ public class ShaderViewManager {
 		adapter.setDropDownViewResource(
 				android.R.layout.simple_spinner_dropdown_item);
 		qualitySpinner.setAdapter(adapter);
+		// The spinner tells its selection on the first layout, which
+		// would be the first entry and not the quality in use.
+		setQuality(quality);
 		qualitySpinner.setOnItemSelectedListener(new Spinner.OnItemSelectedListener() {
 			@Override
 			public void onItemSelected(AdapterView<?> parent, View view,
