@@ -15,6 +15,7 @@ import de.markusfisch.android.shadereditor.opengl.ShaderRenderer;
 
 public class ShaderView extends GLSurfaceView {
 	private ShaderRenderer renderer;
+	private boolean paused;
 
 	public ShaderView(Context context, int renderMode) {
 		super(context);
@@ -33,8 +34,15 @@ public class ShaderView extends GLSurfaceView {
 
 	@Override
 	public void onPause() {
+		paused = true;
 		super.onPause();
 		renderer.unregisterListeners();
+	}
+
+	@Override
+	public void onResume() {
+		paused = false;
+		super.onResume();
 	}
 
 	// Click handling is implemented in renderer.
@@ -46,6 +54,9 @@ public class ShaderView extends GLSurfaceView {
 	}
 
 	public void setFragmentShader(String src, float quality) {
+		// A shader may be set while the activity is paused, as by a
+		// result that arrives late; it must not start to render then.
+		boolean wasPaused = paused;
 		onPause();
 		// When pasting text from other apps, e.g. Gmail, the
 		// text is sometimes tainted with useless non-ascii
@@ -53,7 +64,9 @@ public class ShaderView extends GLSurfaceView {
 		// compiler. To still allow UTF-8 characters in comments,
 		// the source is cleaned up here.
 		renderer.setFragmentShader(removeNonAscii(src), quality);
-		onResume();
+		if (!wasPaused) {
+			onResume();
+		}
 	}
 
 	public ShaderRenderer getRenderer() {
