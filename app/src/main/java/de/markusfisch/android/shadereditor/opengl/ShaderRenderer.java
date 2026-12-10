@@ -26,8 +26,8 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 
 		void onFramesPerSecond(int fps);
 
-		// The shader of this generation drew its first frame or will
-		// never draw one.
+		// The first frame of the shader of this generation was swapped,
+		// or it will never draw one.
 		default void onShaderSettled(int generation) {
 		}
 	}
@@ -96,6 +96,7 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 	private volatile int shaderGeneration;
 	private int loadedGeneration;
 	private boolean settled = true;
+	private boolean drewFrame;
 	private long lastRender;
 	private byte[] thumbnail = new byte[1];
 	private boolean captureThumbnail;
@@ -159,6 +160,7 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 
 		loadedGeneration = shaderGeneration;
 		settled = false;
+		drewFrame = false;
 		if (programManager.hasPreparedShader()) {
 			resetFps();
 			var reloadResult = programManager.reload(context, device);
@@ -231,6 +233,12 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 			return;
 		}
 
+		// The GPU may run a frame only when it is swapped, after
+		// onDrawFrame() returned, so wait for the next one.
+		if (drewFrame) {
+			settle();
+		}
+
 		renderPipeline.renderMainPass(frame.bindings(), mainProgram);
 		renderPipeline.renderSurfacePass(
 				surfaceBindings,
@@ -239,7 +247,7 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 				frame.surfaceHeight());
 		captureThumbnail();
 		renderPipeline.swapTargets();
-		settle();
+		drewFrame = true;
 
 		if (onRendererListener != null) {
 			updateFps(frame.now());
