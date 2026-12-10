@@ -544,12 +544,9 @@ public class MainActivity extends AppCompatActivity {
 
 	@NonNull
 	private static String buildCrashRecoverySource(@Nullable String source) {
+		// A shader that is marked did run, so whatever it looks like, it
+		// is wrapped again; only the comment is not repeated.
 		if (source != null && source.startsWith(CRASH_RECOVERY_COMMENT)) {
-			if (source.startsWith("#if 0\n", CRASH_RECOVERY_COMMENT.length())) {
-				return source;
-			}
-			// The wrapper was removed but the comment kept; it crashed
-			// again, so wrap it again without repeating the comment.
 			source = source.substring(CRASH_RECOVERY_COMMENT.length());
 		}
 		StringBuilder builder = new StringBuilder();
