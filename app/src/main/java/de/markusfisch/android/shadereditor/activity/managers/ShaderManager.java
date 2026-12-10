@@ -70,6 +70,7 @@ public class ShaderManager {
 	// The source of the selected shader in the database.
 	@Nullable
 	private String savedSource;
+	private boolean resumed;
 
 	public ShaderManager(@NonNull AppCompatActivity activity,
 			EditorFragment editorFragment,
@@ -506,6 +507,13 @@ public class ShaderManager {
 		setModified(false);
 	}
 
+	// Between onResume and onPause of the activity. onPause clears the
+	// marker, and a shader set in the background never settles, so it
+	// must not be marked then; onResume marks it again.
+	public void setResumed(boolean resumed) {
+		this.resumed = resumed;
+	}
+
 	// Before the renderer is given source, so the marker is written
 	// before that source can crash the app.
 	public void markShaderLoading(@Nullable String source) {
@@ -524,7 +532,8 @@ public class ShaderManager {
 	// Recovery comments out the saved source, so mark the shader only
 	// while that is what runs.
 	private boolean runsSavedSource(@Nullable String source) {
-		return ShaderEditorApp.preferences.doesRunInBackground() &&
+		return resumed &&
+				ShaderEditorApp.preferences.doesRunInBackground() &&
 				selectedShaderId > 0 &&
 				savedSource != null &&
 				savedSource.equals(source);

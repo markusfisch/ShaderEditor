@@ -154,6 +154,7 @@ public class MainActivity extends AppCompatActivity {
 		super.onResume();
 		uiManager.updateUiToPreferences();
 		shaderListManager.loadShadersAsync();
+		shaderManager.setResumed(true);
 		shaderViewManager.onResume();
 	}
 
@@ -162,6 +163,7 @@ public class MainActivity extends AppCompatActivity {
 		if (ShaderEditorApp.preferences.autoSave()) {
 			shaderManager.saveShader();
 		}
+		shaderManager.setResumed(false);
 		ShaderEditorApp.preferences.setPendingCrashShaderId(0);
 		super.onPause();
 		shaderViewManager.onPause();
