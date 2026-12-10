@@ -15,7 +15,9 @@ import de.markusfisch.android.shadereditor.opengl.ShaderRenderer;
 
 public class ShaderView extends GLSurfaceView {
 	private ShaderRenderer renderer;
-	private boolean paused;
+	// Until the first onResume, so nothing renders before the activity
+	// is resumed.
+	private boolean paused = true;
 
 	public ShaderView(Context context, int renderMode) {
 		super(context);
