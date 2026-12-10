@@ -1,5 +1,6 @@
 package de.markusfisch.android.shadereditor.preference;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
@@ -203,11 +204,18 @@ public class Preferences {
 		return pendingCrashShaderId;
 	}
 
+	@SuppressLint("ApplySharedPref")
 	public void setPendingCrashShaderId(long shaderId) {
 		pendingCrashShaderId = shaderId;
-		preferences.edit()
-				.putLong(PENDING_CRASH_SHADER, shaderId)
-				.apply();
+		var editor = preferences.edit()
+				.putLong(PENDING_CRASH_SHADER, shaderId);
+		if (shaderId > 0) {
+			// The shader may crash the app right away, before apply()
+			// would have written it.
+			editor.commit();
+		} else {
+			editor.apply();
+		}
 	}
 
 	private @NonNull Typeface loadFont(

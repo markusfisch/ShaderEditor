@@ -155,6 +155,7 @@ public class MainActivity extends AppCompatActivity {
 		uiManager.updateUiToPreferences();
 		shaderListManager.loadShadersAsync();
 		shaderViewManager.onResume();
+		shaderManager.updatePendingCrashShaderId();
 	}
 
 	@Override

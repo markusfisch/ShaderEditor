@@ -66,6 +66,8 @@ public class ShaderViewManager {
 	}
 
 	public void onResume() {
+		// The renderer loads the shader again when it resumes.
+		settledGeneration = -1;
 		if (shaderView.getVisibility() == View.VISIBLE) {
 			shaderView.onResume();
 		}
