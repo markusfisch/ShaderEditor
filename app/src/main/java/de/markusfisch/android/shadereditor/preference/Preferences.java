@@ -206,16 +206,15 @@ public class Preferences {
 
 	@SuppressLint("ApplySharedPref")
 	public void setPendingCrashShaderId(long shaderId) {
-		pendingCrashShaderId = shaderId;
-		var editor = preferences.edit()
-				.putLong(PENDING_CRASH_SHADER, shaderId);
-		if (shaderId > 0) {
-			// The shader may crash the app right away, before apply()
-			// would have written it.
-			editor.commit();
-		} else {
-			editor.apply();
+		if (shaderId == pendingCrashShaderId) {
+			return;
 		}
+		pendingCrashShaderId = shaderId;
+		// The next shader may crash the app right away, before apply()
+		// would have written the marker, or the cleared one.
+		preferences.edit()
+				.putLong(PENDING_CRASH_SHADER, shaderId)
+				.commit();
 	}
 
 	private @NonNull Typeface loadFont(
