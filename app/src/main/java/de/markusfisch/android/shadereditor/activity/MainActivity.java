@@ -545,7 +545,12 @@ public class MainActivity extends AppCompatActivity {
 	@NonNull
 	private static String buildCrashRecoverySource(@Nullable String source) {
 		if (source != null && source.startsWith(CRASH_RECOVERY_COMMENT)) {
-			return source;
+			if (source.startsWith("#if 0\n", CRASH_RECOVERY_COMMENT.length())) {
+				return source;
+			}
+			// The wrapper was removed but the comment kept; it crashed
+			// again, so wrap it again without repeating the comment.
+			source = source.substring(CRASH_RECOVERY_COMMENT.length());
 		}
 		StringBuilder builder = new StringBuilder();
 		builder.append(CRASH_RECOVERY_COMMENT);
