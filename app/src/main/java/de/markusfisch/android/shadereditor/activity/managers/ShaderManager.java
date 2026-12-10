@@ -67,6 +67,9 @@ public class ShaderManager {
 	private Runnable pendingImportResult;
 	@Nullable
 	private ShaderProjectSession currentProjectSession;
+	// The source of the selected shader in the database.
+	@Nullable
+	private String savedSource;
 
 	public ShaderManager(@NonNull AppCompatActivity activity,
 			EditorFragment editorFragment,
@@ -219,6 +222,7 @@ public class ShaderManager {
 					savedSession.withEntryPointSource(editorFragment.getText());
 			currentProjectSession = projectSession;
 			quality = projectSession.getQuality();
+			savedSource = loadSavedSource(selectedShaderId);
 			uiManager.setToolbarTitle(projectSession.getProject().getTitle());
 			shaderListManager.setSelectedShaderId(selectedShaderId);
 			shaderViewManager.setProjectSession(projectSession);
@@ -307,6 +311,7 @@ public class ShaderManager {
 		}
 
 		currentProjectSession = loadSavedProjectSession(selectedShaderId, src);
+		savedSource = src;
 		updatePendingCrashShaderId();
 		setModified(false);
 		shaderListManager.loadShadersAsync();
@@ -456,6 +461,7 @@ public class ShaderManager {
 			cancelShaderImport();
 			selectedShaderId = NO_SHADER;
 			currentProjectSession = null;
+			savedSource = null;
 			setModified(false);
 			updatePendingCrashShaderId();
 		}
@@ -491,6 +497,9 @@ public class ShaderManager {
 		selectedShaderId = shaderId;
 		currentProjectSession = projectSession;
 		quality = projectSession.getQuality();
+		savedSource = shaderId > 0
+				? projectSession.getEntryPointSource()
+				: null;
 		editorFragment.setText(projectSession.getEntryPointSource());
 		uiManager.setToolbarTitle(toolbarTitle);
 		shaderListManager.setSelectedShaderId(selectedShaderId);
@@ -499,12 +508,22 @@ public class ShaderManager {
 		setModified(false);
 	}
 
+	// Recovery comments out the saved source, so mark the shader only
+	// while that is what runs.
 	public void updatePendingCrashShaderId() {
 		ShaderEditorApp.preferences.setPendingCrashShaderId(
 				ShaderEditorApp.preferences.doesRunInBackground() &&
 						selectedShaderId > 0 &&
+						savedSource != null &&
+						savedSource.equals(shaderViewManager.getShaderSource()) &&
 						!shaderViewManager.hasShaderSettled()
 						? selectedShaderId
 						: 0);
+	}
+
+	@Nullable
+	private String loadSavedSource(long shaderId) {
+		var shader = shaderId > 0 ? dataSource.shader.getShader(shaderId) : null;
+		return shader != null ? shader.fragmentShader() : null;
 	}
 }

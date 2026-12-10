@@ -43,6 +43,8 @@ public class ShaderViewManager {
 	private float quality = 1f;
 	private final Handler mainHandler = new Handler(Looper.getMainLooper());
 	private int settledGeneration = -1;
+	@Nullable
+	private String shaderSource;
 
 	public ShaderViewManager(@NonNull Activity activity,
 			@NonNull ShaderView shaderView,
@@ -75,11 +77,13 @@ public class ShaderViewManager {
 	}
 
 	public void setFragmentShader(@Nullable String src) {
+		shaderSource = src;
 		shaderView.setFragmentShader(src, quality);
 	}
 
 	public void setProjectSession(@NonNull ShaderProjectSession projectSession) {
 		setQuality(projectSession.getQuality());
+		shaderSource = projectSession.getEntryPointSource();
 		shaderView.setFragmentShader(
 				projectSession.getEntryPointSource(),
 				projectSession.getQuality());
@@ -87,6 +91,12 @@ public class ShaderViewManager {
 
 	public void setVisibility(boolean visible) {
 		shaderView.setVisibility(visible ? View.VISIBLE : View.GONE);
+	}
+
+	// What the renderer was given last.
+	@Nullable
+	public String getShaderSource() {
+		return shaderSource;
 	}
 
 	public boolean hasShaderSettled() {
@@ -158,11 +168,12 @@ public class ShaderViewManager {
 					return;
 				}
 				quality = q;
-				listener.onQualityChanged(quality);
-				// Refresh renderer with new quality
+				// Refresh renderer with new quality; it loads the shader
+				// again, so it has to settle again.
 				shaderView.getRenderer().setQuality(quality);
-				shaderView.onPause();
-				shaderView.onResume();
+				ShaderViewManager.this.onPause();
+				ShaderViewManager.this.onResume();
+				listener.onQualityChanged(quality);
 			}
 
 			@Override
