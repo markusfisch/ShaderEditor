@@ -26,7 +26,7 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 
 		void onFramesPerSecond(int fps);
 
-		// The first frame of the shader of this generation was swapped,
+		// The GPU ran the first frame of the shader of this generation,
 		// or it will never draw one.
 		default void onShaderSettled(int generation) {
 		}
@@ -233,9 +233,10 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 			return;
 		}
 
-		// The GPU may run a frame only when it is swapped, after
-		// onDrawFrame() returned, so wait for the next one.
-		if (drewFrame) {
+		// Swapping, after onDrawFrame() returned, only queues the first
+		// frame, so wait until the GPU has run it. This blocks once.
+		if (drewFrame && !settled) {
+			device.finish();
 			settle();
 		}
 

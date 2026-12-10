@@ -59,6 +59,11 @@ final class GlDevice {
 		GLES20.glClear(mask);
 	}
 
+	// Blocks until the GPU has run every command given so far.
+	void finish() {
+		GLES20.glFinish();
+	}
+
 	void setViewport(int x, int y, int width, int height) {
 		if (stateCache.viewportX == x &&
 				stateCache.viewportY == y &&
