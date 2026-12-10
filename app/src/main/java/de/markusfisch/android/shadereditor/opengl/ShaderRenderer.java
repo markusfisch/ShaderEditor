@@ -216,6 +216,8 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 				submitErrors(targetErrors);
 			}
 			if (!renderPipeline.hasTargets()) {
+				// It cannot draw, so it cannot crash.
+				settle();
 				cancelCaptureThumbnail();
 				return;
 			}

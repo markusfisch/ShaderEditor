@@ -509,6 +509,10 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (ShaderEditorApp.preferences.doesRunInBackground()) {
 			shaderViewManager.setProjectSession(projectSession);
+			if (ShaderEditorApp.preferences.doesSaveOnRun()) {
+				// Saving marked the shader that ran before.
+				shaderManager.updatePendingCrashShaderId();
+			}
 		} else {
 			navigationManager.showPreview(projectSession,
 					shaderManager.previewShaderLauncher);

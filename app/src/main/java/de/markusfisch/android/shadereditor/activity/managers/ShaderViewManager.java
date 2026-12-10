@@ -41,6 +41,7 @@ public class ShaderViewManager {
 	@NonNull
 	private float[] qualityValues;
 	private float quality = 1f;
+	private final Handler mainHandler = new Handler(Looper.getMainLooper());
 	private int settledGeneration = -1;
 
 	public ShaderViewManager(@NonNull Activity activity,
@@ -56,6 +57,9 @@ public class ShaderViewManager {
 	}
 
 	public void onPause() {
+		// What the renderer told before must not reach an activity that
+		// is gone already.
+		mainHandler.removeCallbacksAndMessages(null);
 		if (shaderView.getVisibility() == View.VISIBLE) {
 			shaderView.onPause();
 		}
@@ -102,7 +106,6 @@ public class ShaderViewManager {
 	}
 
 	private void initShaderView() {
-		var mainHandler = new Handler(Looper.getMainLooper());
 		shaderView.getRenderer().setOnRendererListener(new ShaderRenderer.OnRendererListener() {
 			@Override
 			public void onFramesPerSecond(int fps) {
