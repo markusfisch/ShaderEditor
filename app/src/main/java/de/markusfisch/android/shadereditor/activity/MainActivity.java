@@ -127,7 +127,6 @@ public class MainActivity extends AppCompatActivity {
 				}
 				shaderViewManager.setProjectSession(
 						shaderManager.getEditedProjectSession(text));
-				shaderManager.updatePendingCrashShaderId();
 			}
 		});
 		editorFragment.setOnTextModifiedListener(() -> shaderManager.setModified(true));
@@ -156,7 +155,6 @@ public class MainActivity extends AppCompatActivity {
 		uiManager.updateUiToPreferences();
 		shaderListManager.loadShadersAsync();
 		shaderViewManager.onResume();
-		shaderManager.updatePendingCrashShaderId();
 	}
 
 	@Override
@@ -292,12 +290,16 @@ public class MainActivity extends AppCompatActivity {
 			@Override
 			public void onQualityChanged(float quality) {
 				shaderManager.setQuality(quality);
-				shaderManager.updatePendingCrashShaderId();
 			}
 
 			@Override
 			public void onShaderSettled() {
 				ShaderEditorApp.preferences.setPendingCrashShaderId(0);
+			}
+
+			@Override
+			public void onShaderLoading(@Nullable String source) {
+				shaderManager.markShaderLoading(source);
 			}
 
 			private void showError(String error) {
@@ -512,7 +514,6 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (ShaderEditorApp.preferences.doesRunInBackground()) {
 			shaderViewManager.setProjectSession(projectSession);
-			shaderManager.updatePendingCrashShaderId();
 		} else {
 			navigationManager.showPreview(projectSession,
 					shaderManager.previewShaderLauncher);

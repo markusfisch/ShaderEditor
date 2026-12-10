@@ -30,6 +30,10 @@ public class ShaderViewManager {
 		// The shader that is set now drew its first frame or will never
 		// draw one. Invoked on the main thread.
 		void onShaderSettled();
+
+		// The renderer is about to load source, which may crash the app
+		// right away.
+		void onShaderLoading(@Nullable String source);
 	}
 
 	@NonNull
@@ -72,18 +76,21 @@ public class ShaderViewManager {
 		// The renderer loads the shader again when it resumes.
 		settledGeneration = -1;
 		if (shaderView.getVisibility() == View.VISIBLE) {
+			listener.onShaderLoading(shaderSource);
 			shaderView.onResume();
 		}
 	}
 
 	public void setFragmentShader(@Nullable String src) {
 		shaderSource = src;
+		listener.onShaderLoading(src);
 		shaderView.setFragmentShader(src, quality);
 	}
 
 	public void setProjectSession(@NonNull ShaderProjectSession projectSession) {
 		setQuality(projectSession.getQuality());
 		shaderSource = projectSession.getEntryPointSource();
+		listener.onShaderLoading(shaderSource);
 		shaderView.setFragmentShader(
 				projectSession.getEntryPointSource(),
 				projectSession.getQuality());

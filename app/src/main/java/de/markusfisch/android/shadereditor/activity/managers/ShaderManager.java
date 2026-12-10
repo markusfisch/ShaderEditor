@@ -226,7 +226,6 @@ public class ShaderManager {
 			uiManager.setToolbarTitle(projectSession.getProject().getTitle());
 			shaderListManager.setSelectedShaderId(selectedShaderId);
 			shaderViewManager.setProjectSession(projectSession);
-			updatePendingCrashShaderId();
 		}
 		setModified(savedInstanceState.getBoolean(MODIFIED));
 		restorePendingImport(savedInstanceState);
@@ -504,21 +503,31 @@ public class ShaderManager {
 		uiManager.setToolbarTitle(toolbarTitle);
 		shaderListManager.setSelectedShaderId(selectedShaderId);
 		shaderViewManager.setProjectSession(projectSession);
-		updatePendingCrashShaderId();
 		setModified(false);
+	}
+
+	// Before the renderer is given source, so the marker is written
+	// before that source can crash the app.
+	public void markShaderLoading(@Nullable String source) {
+		ShaderEditorApp.preferences.setPendingCrashShaderId(
+				runsSavedSource(source) ? selectedShaderId : 0);
+	}
+
+	private void updatePendingCrashShaderId() {
+		ShaderEditorApp.preferences.setPendingCrashShaderId(
+				runsSavedSource(shaderViewManager.getShaderSource()) &&
+						!shaderViewManager.hasShaderSettled()
+						? selectedShaderId
+						: 0);
 	}
 
 	// Recovery comments out the saved source, so mark the shader only
 	// while that is what runs.
-	public void updatePendingCrashShaderId() {
-		ShaderEditorApp.preferences.setPendingCrashShaderId(
-				ShaderEditorApp.preferences.doesRunInBackground() &&
-						selectedShaderId > 0 &&
-						savedSource != null &&
-						savedSource.equals(shaderViewManager.getShaderSource()) &&
-						!shaderViewManager.hasShaderSettled()
-						? selectedShaderId
-						: 0);
+	private boolean runsSavedSource(@Nullable String source) {
+		return ShaderEditorApp.preferences.doesRunInBackground() &&
+				selectedShaderId > 0 &&
+				savedSource != null &&
+				savedSource.equals(source);
 	}
 
 	@Nullable
