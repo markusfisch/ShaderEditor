@@ -164,9 +164,11 @@ public class MainActivity extends AppCompatActivity {
 			shaderManager.saveShader();
 		}
 		shaderManager.setResumed(false);
+		// Pausing waits for the GL thread, which a shader may hang; keep
+		// the marker until it returned.
+		shaderViewManager.onPause();
 		ShaderEditorApp.preferences.setPendingCrashShaderId(0);
 		super.onPause();
-		shaderViewManager.onPause();
 	}
 
 	@Override
