@@ -530,13 +530,17 @@ public class ShaderManager {
 	}
 
 	// Recovery comments out the saved source, so mark the shader only
-	// while that is what runs.
+	// while that is what runs. The editor shows it without trailing
+	// white space and with ShaderToy code converted, so while it is not
+	// modified, its text counts as the saved source, too.
 	private boolean runsSavedSource(@Nullable String source) {
 		return resumed &&
 				ShaderEditorApp.preferences.doesRunInBackground() &&
 				selectedShaderId > 0 &&
 				savedSource != null &&
-				savedSource.equals(source);
+				source != null &&
+				(savedSource.equals(source) ||
+						(!isModified && source.equals(editorFragment.getText())));
 	}
 
 	@Nullable
