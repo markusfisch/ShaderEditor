@@ -1,5 +1,16 @@
 # Change Log
 
+## 2.37.0
+* Add a new code editor that can be turned on in the settings
+* Support iTime, iFrame and iMouse in ShaderToy shaders
+* Improve recovering from shaders that crash the app
+* Show the error line for more GPU drivers
+* Improve editing and highlighting
+* Ask for the camera permission only once
+* Allow removing textures that are too big to show
+* Support devices without live wallpapers
+* Fix several crashes and backup issues
+
 ## 2.36.3
 * Add persistent runtime uniform for wallpapers
 
