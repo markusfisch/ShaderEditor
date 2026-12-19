@@ -148,7 +148,13 @@ public final class Search {
 				return UNKNOWN;
 			}
 			int n = (first + i) % count;
-			int at = inLine(text.line(n), i == 0 ? column : 0, query);
+			String line = text.line(n);
+			// Start at the line boundary so matches agree with all()
+			// even when the caret is inside a match.
+			int at = inLine(line, 0, query);
+			while (i == 0 && at >= 0 && at < column) {
+				at = inLine(line, at + query.text().length(), query);
+			}
 			if (at > -1 && (i < count || at < column)) {
 				return text.lineStart(n) + at;
 			}

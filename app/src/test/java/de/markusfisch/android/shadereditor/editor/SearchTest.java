@@ -46,6 +46,15 @@ public class SearchTest {
 	}
 
 	@Test
+	public void nextSkipsOverlappingMatchesAtTheCaret() {
+		Text text = Text.of("aaaaa");
+		Search.Query aa = query("aa", true, false);
+		assertEquals(2, Search.next(text, aa, 1, 1));
+		assertEquals(2, Search.next(text, aa, 2, 1));
+		assertEquals(0, Search.next(text, aa, 3, 2));
+	}
+
+	@Test
 	public void anEmptyQueryOrALineBreakMatchesNothing() {
 		assertEquals(0, count("", false, false));
 		assertEquals(0, count("radius)\n", false, false));
