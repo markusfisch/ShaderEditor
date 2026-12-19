@@ -211,6 +211,9 @@
 	<string name="insert_code">插入代码</string>
 
 	<string name="load_sample">加载示例</string>
+	<string name="samples_section_start_here">Start here</string>
+	<string name="samples_section_device_inputs">Device inputs</string>
+	<string name="samples_section_techniques">Techniques</string>
 	<string name="sample_battery_name">电池电量</string>
 	<string name="sample_battery_rationale">显示水平电池电量指示器</string>
 	<string name="sample_camera_back_name">后置摄像头</string>
