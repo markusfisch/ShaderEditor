@@ -5,10 +5,13 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewStub;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -39,6 +42,8 @@ import de.markusfisch.android.shadereditor.fragment.EditorFragment;
 import de.markusfisch.android.shadereditor.opengl.ShaderError;
 import de.markusfisch.android.shadereditor.service.ShaderWallpaperService;
 import de.markusfisch.android.shadereditor.view.SystemBarMetrics;
+import de.markusfisch.android.shadereditor.widget.CodeView;
+import de.markusfisch.android.shadereditor.widget.FindBar;
 
 public class MainActivity extends AppCompatActivity {
 	private static final String CODE_VISIBLE = "code_visible";
@@ -54,6 +59,18 @@ public class MainActivity extends AppCompatActivity {
 	private ShaderViewManager shaderViewManager;
 	private NavigationManager navigationManager;
 	private ExtraKeysManager extraKeysManager;
+	// Made the first time it opens.
+	@Nullable
+	private FindBar findBar;
+	private final OnBackPressedCallback findBack =
+			new OnBackPressedCallback(false) {
+				@Override
+				public void handleOnBackPressed() {
+					if (findBar != null) {
+						findBar.close();
+					}
+				}
+			};
 	private DataSource dataSource;
 	private boolean isInitialLoad = false;
 
@@ -65,6 +82,9 @@ public class MainActivity extends AppCompatActivity {
 
 		dataSource = Database.getInstance(this).getDataSource();
 		recoverFromCrashIfNeeded();
+
+		// Before the drawer's, so that an open drawer closes first.
+		getOnBackPressedDispatcher().addCallback(this, findBack);
 
 		editorFragment = state == null ? new EditorFragment() : (EditorFragment)
 				getSupportFragmentManager().findFragmentByTag(EditorFragment.TAG);
@@ -134,6 +154,27 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	@Override
+	public boolean onKeyShortcut(int keyCode, KeyEvent event) {
+		if (keyCode == KeyEvent.KEYCODE_F && event.isCtrlPressed() &&
+				!event.isAltPressed() && editorFragment.findableCode() != null) {
+			find();
+			return true;
+		}
+		return super.onKeyShortcut(keyCode, event);
+	}
+
+	// Escape closes Find from the code too.
+	@Override
+	public boolean onKeyDown(int keyCode, KeyEvent event) {
+		if (keyCode == KeyEvent.KEYCODE_ESCAPE && findBar != null &&
+				findBar.isOpen()) {
+			findBar.close();
+			return true;
+		}
+		return super.onKeyDown(keyCode, event);
+	}
+
+	@Override
 	protected void onRestoreInstanceState(@NonNull Bundle state) {
 		super.onRestoreInstanceState(state);
 		shaderManager.restoreState(state);
@@ -146,6 +187,9 @@ public class MainActivity extends AppCompatActivity {
 	protected void onSaveInstanceState(@NonNull Bundle state) {
 		shaderManager.saveState(state);
 		state.putBoolean(CODE_VISIBLE, editorFragment.isCodeVisible());
+		if (findBar != null) {
+			findBar.save(state);
+		}
 		super.onSaveInstanceState(state);
 	}
 
@@ -200,6 +244,10 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (uiManager.drawerToggle != null) {
 			uiManager.drawerToggle.syncState();
+		}
+		CodeView code = editorFragment.findableCode();
+		if (FindBar.wasOpen(state) && code != null) {
+			findBar().restore(state, code, findViewById(R.id.toolbar));
 		}
 	}
 
@@ -369,7 +417,39 @@ public class MainActivity extends AppCompatActivity {
 			public boolean canRedo() {
 				return editorFragment != null && editorFragment.canRedo();
 			}
+
+			@Override
+			public boolean canFind() {
+				return editorFragment.findableCode() != null;
+			}
+
+			@Override
+			public void onFind() {
+				find();
+			}
 		};
+	}
+
+	private void find() {
+		CodeView code = editorFragment.findableCode();
+		if (code == null) {
+			return;
+		}
+		if (!editorFragment.isCodeVisible()) {
+			uiManager.toggleCodeVisibility();
+		}
+		findBar().open(code, findViewById(R.id.toolbar));
+	}
+
+	@NonNull
+	private FindBar findBar() {
+		if (findBar == null) {
+			findBar = (FindBar) ((ViewStub) findViewById(
+					R.id.find_bar_stub)).inflate();
+			findBar.setOnOpenChanged(() ->
+					findBack.setEnabled(findBar.isOpen()));
+		}
+		return findBar;
 	}
 
 	@NonNull

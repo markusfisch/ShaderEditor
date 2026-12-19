@@ -19,7 +19,8 @@ import de.markusfisch.android.shadereditor.R;
 import de.markusfisch.android.shadereditor.adapter.CompletionsAdapter;
 import de.markusfisch.android.shadereditor.app.ShaderEditorApp;
 
-public class ExtraKeysManager implements ViewTreeObserver.OnGlobalLayoutListener {
+public class ExtraKeysManager implements ViewTreeObserver.OnGlobalLayoutListener,
+		ViewTreeObserver.OnGlobalFocusChangeListener {
 	public interface Editor {
 		void insert(@NonNull CharSequence text);
 	}
@@ -56,6 +57,7 @@ public class ExtraKeysManager implements ViewTreeObserver.OnGlobalLayoutListener
 			completions.getRecycledViewPool().setMaxRecycledViews(0, 32);
 		}
 		completions.getViewTreeObserver().addOnGlobalLayoutListener(this);
+		completions.getViewTreeObserver().addOnGlobalFocusChangeListener(this);
 
 		updateVisibility();
 	}
@@ -67,6 +69,7 @@ public class ExtraKeysManager implements ViewTreeObserver.OnGlobalLayoutListener
 				R.id.completions).getViewTreeObserver();
 		if (observer.isAlive()) {
 			observer.removeOnGlobalLayoutListener(this);
+			observer.removeOnGlobalFocusChangeListener(this);
 		}
 	}
 
@@ -76,14 +79,14 @@ public class ExtraKeysManager implements ViewTreeObserver.OnGlobalLayoutListener
 
 	public void updateVisibility() {
 		var preferences = ShaderEditorApp.preferences;
-		extraKeysView.setVisibility(
-				getVisibility(preferences.showExtraKeys()));
+		setVisible(preferences.showExtraKeys());
 		insertTabView.setVisibility(
 				getVisibility(preferences.doesShowInsertTab()));
 	}
 
 	public void setVisible(boolean visible) {
-		extraKeysView.setVisibility(getVisibility(visible));
+		extraKeysView.setVisibility(getVisibility(visible &&
+				!inFind(extraKeysView.getRootView().findFocus())));
 	}
 
 	@Override
@@ -98,8 +101,27 @@ public class ExtraKeysManager implements ViewTreeObserver.OnGlobalLayoutListener
 		}
 
 		WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(extraKeysView);
-		extraKeysView.setVisibility(getVisibility(insets != null &&
-				insets.isVisible(WindowInsetsCompat.Type.ime())));
+		setVisible(insets != null &&
+				insets.isVisible(WindowInsetsCompat.Type.ime()));
+	}
+
+	// The keys are for the code: they step aside while Find has the focus.
+	@Override
+	public void onGlobalFocusChanged(View oldFocus, View newFocus) {
+		if (inFind(oldFocus) != inFind(newFocus)) {
+			updateVisibility();
+			onGlobalLayout();
+		}
+	}
+
+	private static boolean inFind(View focus) {
+		for (View view = focus; view != null;
+				view = view.getParent() instanceof View parent ? parent : null) {
+			if (view.getId() == R.id.find_bar) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static int getVisibility(boolean isVisible) {

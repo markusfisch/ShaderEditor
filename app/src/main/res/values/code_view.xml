@@ -6,6 +6,7 @@
 	<dimen name="editor_tap_target">48dp</dimen>
 	<color name="editor_caret">@color/editor_text</color>
 	<color name="code_selection">#B31F4E79</color>
+	<color name="code_match">#5A3D00</color>
 	<style name="CodeView">
 		<item name="android:scrollbars">vertical|horizontal</item>
 	</style>
