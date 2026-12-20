@@ -89,21 +89,21 @@
 	<string name="new_editor">New editor</string>
 	<string name="new_editor_summary">Built for large shaders; still being tested</string>
 	<string name="text_too_large">Not changed: the text would be larger than 16 MiB</string>
-	<string name="copy_failed">Couldn\'t copy to clipboard</string>
-	<string name="a11y_code_line">Line %1$d of %2$d</string>
-	<string name="a11y_selected">Selected %1$s</string>
-	<string name="find">Find</string>
-	<string name="find_hint">Find</string>
-	<string name="find_close">Close find</string>
-	<string name="find_previous">Previous match</string>
-	<string name="find_next">Next match</string>
+	<string name="copy_failed">Не удалось скопировать в буфер обмена</string>
+	<string name="a11y_code_line">Строка %1$d из %2$d</string>
+	<string name="a11y_selected">Выделено: %1$s</string>
+	<string name="find">Найти</string>
+	<string name="find_hint">Найти</string>
+	<string name="find_close">Закрыть поиск</string>
+	<string name="find_previous">Предыдущее совпадение</string>
+	<string name="find_next">Следующее совпадение</string>
 	<string name="find_count">%1$d/%2$s</string>
 	<string name="find_many">9999+</string>
-	<string name="match_case">Match case</string>
-	<string name="whole_word">Whole word</string>
-	<string name="a11y_find_match">Match %1$d of %2$s, line %3$d</string>
-	<string name="a11y_find_none">No matches</string>
-	<string name="a11y_find_matches">Matches: %1$s</string>
+	<string name="match_case">Учитывать регистр</string>
+	<string name="whole_word">Слово целиком</string>
+	<string name="a11y_find_match">Совпадение %1$d из %2$s, строка %3$d</string>
+	<string name="a11y_find_none">Нет совпадений</string>
+	<string name="a11y_find_matches">Совпадений: %1$s</string>
 	<string name="replace">Заменить</string>
 	<string name="replace_with">Заменить на</string>
 	<string name="replace_all_short">Все</string>
@@ -244,9 +244,9 @@
 
 	<!-- LoadSampleFragment -->
 	<string name="load_sample">Загрузить пример</string>
-	<string name="samples_section_start_here">Start here</string>
-	<string name="samples_section_device_inputs">Device inputs</string>
-	<string name="samples_section_techniques">Techniques</string>
+	<string name="samples_section_start_here">С чего начать</string>
+	<string name="samples_section_device_inputs">Данные устройства</string>
+	<string name="samples_section_techniques">Приёмы</string>
 	<string name="sample_battery_name">Баттарея</string>
 	<string name="sample_battery_rationale">Горизонтальный показатель заряда аккамулятора</string>
 	<string name="sample_camera_back_name">Задняя камера</string>
