@@ -1,7 +1,11 @@
 package de.markusfisch.android.shadereditor.opengl;
 
 import android.content.Context;
+import android.hardware.display.DisplayManager;
 import android.opengl.GLES20;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Display;
 import android.view.MotionEvent;
 import android.view.WindowManager;
 
@@ -36,6 +40,24 @@ final class BuiltinUniforms {
 	private final float[] shaderToyMouse = new float[]{0, 0, 0, 0};
 	private final float[] pointers = new float[MAX_POINTERS * 3];
 	private final float[] offset = new float[]{0, 0};
+	private final DeviceRotation turn = new DeviceRotation();
+	private final DisplayManager.DisplayListener displayListener =
+			new DisplayManager.DisplayListener() {
+				@Override
+				public void onDisplayAdded(int displayId) {
+				}
+
+				@Override
+				public void onDisplayRemoved(int displayId) {
+				}
+
+				@Override
+				public void onDisplayChanged(int displayId) {
+					if (displayId == Display.DEFAULT_DISPLAY) {
+						turn.record(getDeviceRotation(context));
+					}
+				}
+			};
 	@NonNull
 	private final Context context;
 	@NonNull
@@ -93,6 +115,13 @@ final class BuiltinUniforms {
 		sensorUniforms.configure(device, program);
 		systemUniforms.configure(device, program);
 		cameraUniforms.configure(device, program, textureResources);
+		var displays = (DisplayManager) context.getSystemService(
+				Context.DISPLAY_SERVICE);
+		if (displays != null) {
+			displays.registerDisplayListener(
+					displayListener,
+					new Handler(Looper.getMainLooper()));
+		}
 	}
 
 	@NonNull
@@ -104,7 +133,7 @@ final class BuiltinUniforms {
 
 		surfaceResolution[0] = width;
 		surfaceResolution[1] = height;
-		int deviceRotation = getDeviceRotation(context);
+		int deviceRotation = turn.reset(getDeviceRotation(context));
 		sensorUniforms.setDeviceRotation(deviceRotation);
 
 		float w = Math.round(width * quality);
@@ -169,6 +198,17 @@ final class BuiltinUniforms {
 		var bindings = programBindings;
 		if (bindings == null) {
 			return null;
+		}
+
+		// A turn from one landscape to the other does not change the
+		// surface, so the renderer is not told about it.
+		int rotation = turn.take();
+		if (rotation >= 0) {
+			sensorUniforms.setDeviceRotation(rotation);
+			cameraUniforms.updateSurface(
+					(int) resolution[0],
+					(int) resolution[1],
+					rotation);
 		}
 
 		long now = System.nanoTime();
@@ -248,6 +288,11 @@ final class BuiltinUniforms {
 	}
 
 	private void releaseModules() {
+		var displays = (DisplayManager) context.getSystemService(
+				Context.DISPLAY_SERVICE);
+		if (displays != null) {
+			displays.unregisterDisplayListener(displayListener);
+		}
 		sensorUniforms.release();
 		systemUniforms.release();
 		cameraUniforms.release();
