@@ -43,6 +43,7 @@ public class CameraListener {
 	private ProcessCameraProvider cameraProvider;
 	@Nullable
 	private Preview preview;
+	private final int deviceRotation;
 	private volatile boolean registered;
 
 	public CameraListener(
@@ -56,6 +57,7 @@ public class CameraListener {
 		this.facing = facing;
 		this.context = context;
 		this.frameSize = new Size(width, height);
+		this.deviceRotation = deviceRotation;
 		setOrientationAndFlip(deviceRotation);
 	}
 
@@ -104,6 +106,7 @@ public class CameraListener {
 							return;
 						}
 						Size size = surfaceRequest.getResolution();
+						cropToView(size);
 						texture.setDefaultBufferSize(size.getWidth(), size.getHeight());
 						Surface surface = new Surface(texture);
 						surfaceRequest.provideSurface(surface,
@@ -144,6 +147,30 @@ public class CameraListener {
 		if (surfaceTexture != null) {
 			surfaceTexture.updateTexImage();
 		}
+	}
+
+	// Show the middle of the upright buffer that has the aspect ratio of
+	// the view, as centerCrop does, instead of stretching all of it. The
+	// back sensor sits at 90 degrees: the buffer is turned in portrait.
+	private synchronized void cropToView(@NonNull Size buffer) {
+		setOrientationAndFlip(deviceRotation);
+		boolean turned = deviceRotation == Surface.ROTATION_0 ||
+				deviceRotation == Surface.ROTATION_180;
+		double upW = turned ? buffer.getHeight() : buffer.getWidth();
+		double upH = turned ? buffer.getWidth() : buffer.getHeight();
+		double viewRatio = (double) frameSize.getWidth() / frameSize.getHeight();
+		float kx = (float) Math.min(1, viewRatio * upH / upW);
+		float ky = (float) Math.min(1, upW / upH / viewRatio);
+		float cx = (1 - kx) * .5f;
+		float cy = (1 - ky) * .5f;
+		float m0 = orientationMatrix.get(0);
+		float m1 = orientationMatrix.get(1);
+		float m2 = orientationMatrix.get(2);
+		float m3 = orientationMatrix.get(3);
+		orientationMatrix.put(0, m0 * kx).put(1, m1 * ky)
+				.put(2, m2 * kx).put(3, m3 * ky);
+		addent[0] += m0 * cx + m1 * cy;
+		addent[1] += m2 * cx + m3 * cy;
 	}
 
 	private void setOrientationAndFlip(int deviceRotation) {
