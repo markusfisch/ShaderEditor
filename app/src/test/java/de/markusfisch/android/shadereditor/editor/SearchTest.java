@@ -49,16 +49,16 @@ public class SearchTest {
 	public void nextSkipsOverlappingMatchesAtTheCaret() {
 		Text text = Text.of("aaaaa");
 		Search.Query aa = query("aa", true, false);
-		assertEquals(2, Search.next(text, aa, 1, 1));
-		assertEquals(2, Search.next(text, aa, 2, 1));
-		assertEquals(0, Search.next(text, aa, 3, 2));
+		assertEquals(2, next(text, aa, 1));
+		assertEquals(2, next(text, aa, 2));
+		assertEquals(0, next(text, aa, 3));
 	}
 
 	@Test
 	public void anEmptyQueryOrALineBreakMatchesNothing() {
 		assertEquals(0, count("", false, false));
 		assertEquals(0, count("radius)\n", false, false));
-		assertEquals(-1, Search.next(DISC, Search.Query.NONE, 0, 100));
+		assertEquals(-1, next(DISC, Search.Query.NONE, 0));
 	}
 
 	@Test
@@ -67,29 +67,31 @@ public class SearchTest {
 		String s = DISC.toString();
 		int first = s.indexOf("radius");
 		int last = s.lastIndexOf("radius");
-		assertEquals(first, Search.next(DISC, radius, 0, Integer.MAX_VALUE));
-		assertEquals(first, Search.next(DISC, radius, first, 1));
+		assertEquals(first, next(DISC, radius, 0));
+		assertEquals(first, next(DISC, radius, first));
 		// From behind the last match, round to the first.
-		assertEquals(first, Search.next(DISC, radius, last + 6,
-				Integer.MAX_VALUE));
-		assertEquals(last, Search.previous(DISC, radius, first));
-		assertEquals(first, Search.previous(DISC, radius,
+		assertEquals(first, next(DISC, radius, last + 6));
+		assertEquals(last, previous(DISC, radius, first));
+		assertEquals(first, previous(DISC, radius,
 				s.indexOf("radius", first + 1)));
 		// One match in one line is found from inside itself, around.
 		Text one = Text.of("ab");
 		Search.Query a = query("a", true, false);
-		assertEquals(0, Search.next(one, a, 1, Integer.MAX_VALUE));
-		assertEquals(0, Search.previous(one, a, 0));
+		assertEquals(0, next(one, a, 1));
+		assertEquals(0, previous(one, a, 0));
 	}
 
 	@Test
-	public void nextStopsAfterItsLines() {
+	public void nextAndPreviousStopAfterTheirCharacters() {
 		Text text = Text.of("a\nb\nc\nradius");
 		Search.Query radius = query("radius", true, false);
-		assertEquals(Search.UNKNOWN, Search.next(text, radius, 0, 3));
-		assertEquals(text.length() - 6, Search.next(text, radius, 0, 4));
-		assertEquals(-1, Search.next(text, query("x", true, false), 0,
-				Integer.MAX_VALUE));
+		assertEquals(Search.UNKNOWN, Search.next(text, radius, 0, 10,
+				GO_ON));
+		assertEquals(Search.UNKNOWN, Search.previous(text, radius, 0, 10,
+				GO_ON));
+		assertEquals(Search.UNKNOWN, Search.next(text, radius, 0,
+				Integer.MAX_VALUE, () -> true));
+		assertEquals(-1, next(text, query("x", true, false), 0));
 	}
 
 	@Test
@@ -175,6 +177,14 @@ public class SearchTest {
 	public void aCancelledSearchHasNoResult() {
 		assertNull(Search.all(DISC, query("radius", false, false),
 				() -> true));
+	}
+
+	private static int next(Text text, Search.Query query, int offset) {
+		return Search.next(text, query, offset, Integer.MAX_VALUE, GO_ON);
+	}
+
+	private static int previous(Text text, Search.Query query, int offset) {
+		return Search.previous(text, query, offset, Integer.MAX_VALUE, GO_ON);
 	}
 
 	private static int count(String text, boolean matchCase,
