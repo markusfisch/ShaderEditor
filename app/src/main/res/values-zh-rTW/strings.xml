@@ -101,6 +101,10 @@
 	<string name="a11y_find_match">Match %1$d of %2$s, line %3$d</string>
 	<string name="a11y_find_none">No matches</string>
 	<string name="a11y_find_matches">Matches: %1$s</string>
+	<string name="replace">取代</string>
+	<string name="replace_with">取代為</string>
+	<string name="replace_all_short">全部</string>
+	<string name="a11y_replace_all">全部取代</string>
 
 	<string name="run_auto">更改後自動執行</string>
 	<string name="run_manually">手動執行</string>

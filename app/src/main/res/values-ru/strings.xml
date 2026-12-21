@@ -104,6 +104,10 @@
 	<string name="a11y_find_match">Match %1$d of %2$s, line %3$d</string>
 	<string name="a11y_find_none">No matches</string>
 	<string name="a11y_find_matches">Matches: %1$s</string>
+	<string name="replace">Заменить</string>
+	<string name="replace_with">Заменить на</string>
+	<string name="replace_all_short">Все</string>
+	<string name="a11y_replace_all">Заменить все</string>
 
 	<!-- Preferences -->
 	<string name="run_auto">Авто запуск при изменении</string>

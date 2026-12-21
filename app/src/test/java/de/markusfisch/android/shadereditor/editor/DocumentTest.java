@@ -78,6 +78,9 @@ public class DocumentTest {
 		assertTrue(document.replace(0, 1, Text.of("z")));
 		assertTrue(document.type(0, 0, Text.of("y")));
 		assertEquals(1, refused.size());
+		assertTrue(document.mayGrow(-1));
+		assertFalse(document.mayGrow(1));
+		assertEquals(2, refused.size());
 		assertEquals(8, Document.bytes(Text.of("a\n\u00e9\uD83D\uDE00")));
 	}
 
