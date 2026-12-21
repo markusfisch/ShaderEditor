@@ -110,7 +110,7 @@ public class FindBar extends LinearLayout {
 	@Nullable
 	private View toolbar;
 	// Where a query looks for its first match from: the caret when Find
-	// opened, then the match shown, so that typing narrows from there.
+	// opened, then where Next, Previous or a tap went.
 	private int origin;
 	private int revision;
 	// Counts the counts started; a result of an older one is dropped.
@@ -479,11 +479,11 @@ public class FindBar extends LinearLayout {
 		}
 		Search.Query query = query();
 		int at = Search.next(document.text(), query, origin, MAIN_LINES);
+		sayStep = false;
+		set(new State(true, state.replacing(), query, null, at));
 		if (at >= 0) {
 			select(at, query);
 		}
-		sayStep = false;
-		set(new State(true, state.replacing(), query, null, at));
 		count();
 	}
 
@@ -510,15 +510,16 @@ public class FindBar extends LinearLayout {
 			return;
 		}
 		int current = state.current();
-		if (current == Search.UNKNOWN) {
+		boolean find = current == Search.UNKNOWN;
+		if (find) {
 			current = following(matches, origin);
-			if (current >= 0) {
-				select(current, matches.query());
-			}
 		}
 		boolean none = matches.count() == 0 && matched;
 		matched = matches.count() > 0;
 		set(state.with(matches, current));
+		if (find && current >= 0) {
+			select(current, matches.query());
+		}
 		String spoken = none || sayStep ? spoken() : null;
 		sayStep = false;
 		if (none) {
@@ -628,7 +629,6 @@ public class FindBar extends LinearLayout {
 		if (document == null || code == null) {
 			return;
 		}
-		origin = at;
 		document.select(at, at + query.text().length());
 		code.showFound();
 	}
@@ -640,9 +640,13 @@ public class FindBar extends LinearLayout {
 			return;
 		}
 		Document.Selection selection = document.selection();
-		origin = selection.start();
-		int current = Search.isMatch(document.text(), state.query(), origin,
-				selection.end()) ? origin : -1;
+		int current = state.current();
+		if (document.revision() != revision || selection.start() != current ||
+				selection.end() != current + state.query().text().length()) {
+			origin = selection.start();
+			current = Search.isMatch(document.text(), state.query(), origin,
+					selection.end()) ? origin : -1;
+		}
 		if (document.revision() != revision) {
 			revision = document.revision();
 			// The count shown stays until the new one replaces it.
