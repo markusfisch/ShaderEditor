@@ -22,7 +22,7 @@ import de.markusfisch.android.shadereditor.app.ShaderEditorApp;
 public class ExtraKeysManager implements ViewTreeObserver.OnGlobalLayoutListener,
 		ViewTreeObserver.OnGlobalFocusChangeListener {
 	public interface Editor {
-		void insert(@NonNull CharSequence text);
+		void insert(@NonNull CharSequence text, boolean completesWord);
 	}
 
 	@NonNull
@@ -37,7 +37,7 @@ public class ExtraKeysManager implements ViewTreeObserver.OnGlobalLayoutListener
 		this.extraKeysView = rootView.findViewById(R.id.extra_keys);
 
 		insertTabView = extraKeysView.findViewById(R.id.insert_tab);
-		insertTabView.setOnClickListener(v -> editor.insert("\t"));
+		insertTabView.setOnClickListener(v -> editor.insert("\t", false));
 
 		RecyclerView completions = extraKeysView.findViewById(R.id.completions);
 		completions.setLayoutManager(new LinearLayoutManager(

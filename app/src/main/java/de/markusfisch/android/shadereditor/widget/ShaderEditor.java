@@ -336,18 +336,25 @@ public class ShaderEditor extends LineNumberEditText {
 				.replaceAll("");
 	}
 
-	public void insert(@NonNull CharSequence text) {
+	// A completion replaces the rest of the word after the caret, too.
+	public void insert(@NonNull CharSequence text, boolean completesWord) {
 		int start = getSelectionStart();
 		int end = getSelectionEnd();
 		Editable e = getText();
 		if (e == null) {
 			return;
 		}
+		if (completesWord && start == end) {
+			end = GlslCompletion.wordEnd(e, start);
+		}
 		e.replace(Math.min(start, end),
 				Math.max(start, end),
 				text,
 				0,
 				text.length());
+		if (completesWord) {
+			setSelection(Math.min(start, end) + text.length());
+		}
 	}
 
 	public void navigateToLine(int lineNumber) {
@@ -593,7 +600,7 @@ public class ShaderEditor extends LineNumberEditText {
 					keyCode == KeyEvent.KEYCODE_TAB) {
 				// Insert a tab character instead of doing focus
 				// navigation.
-				insert("\t");
+				insert("\t", false);
 				return true;
 			}
 			return false;

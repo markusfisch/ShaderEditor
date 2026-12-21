@@ -381,12 +381,12 @@ public class EditorFragment extends Fragment {
 		undoRedo.listenForChanges();
 	}
 
-	public void insert(@NonNull CharSequence text) {
+	public void insert(@NonNull CharSequence text, boolean completesWord) {
 		if (codeEditor != null) {
-			codeEditor.insert(text);
+			codeEditor.insert(text, completesWord);
 			return;
 		}
-		shaderEditor.insert(text);
+		shaderEditor.insert(text, completesWord);
 	}
 
 	public void addUniform(String name) {

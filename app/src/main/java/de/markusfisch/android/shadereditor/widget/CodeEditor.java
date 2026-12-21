@@ -21,6 +21,7 @@ import de.markusfisch.android.shadereditor.editor.LineStyles;
 import de.markusfisch.android.shadereditor.editor.Text;
 import de.markusfisch.android.shadereditor.opengl.ShaderError;
 import de.markusfisch.android.shadereditor.preference.Preferences;
+import de.markusfisch.android.shadereditor.syntax.GlslCompletion;
 import de.markusfisch.android.shadereditor.syntax.GlslSyntax;
 
 // What EditorFragment asks of ShaderEditor, done with a CodeView: one document,
@@ -144,14 +145,28 @@ public final class CodeEditor {
 	}
 
 	// The strip's Tab key indents as the Tab key of a keyboard does.
-	public void insert(@NonNull CharSequence text) {
+	public void insert(@NonNull CharSequence text, boolean completesWord) {
 		if ("\t".contentEquals(text)) {
 			view.tab();
 			return;
 		}
-		Document.Selection selection = document.selection();
-		document.replace(selection.start(), selection.end(), Text.of(text));
+		insert(document, text, completesWord);
 		view.bringCaretIntoView();
+	}
+
+	// A completion replaces the rest of the word after the caret, too.
+	static void insert(@NonNull Document document, @NonNull CharSequence text,
+			boolean completesWord) {
+		Document.Selection selection = document.selection();
+		int end = selection.end();
+		if (completesWord && selection.isEmpty()) {
+			Text t = document.text();
+			int line = t.lineOf(end);
+			int lineStart = t.lineStart(line);
+			end = lineStart + GlslCompletion.wordEnd(t.line(line),
+					end - lineStart);
+		}
+		document.replace(selection.start(), end, Text.of(text));
 	}
 
 	// By the old editor's rule, as one step that can be undone.
