@@ -590,42 +590,34 @@ public class FindBar extends LinearLayout {
 		Document.Selection selection = document.selection();
 		int current = state.current();
 		if (current >= 0 && selection.start() == current &&
-				selection.end() == current + state.query().text().length()) {
-			document.replace(selection.start(), selection.end(),
-					Text.of(replacement.getText()));
+				selection.end() == current + state.query().text().length() &&
+				!document.replace(selection.start(), selection.end(),
+						Text.of(replacement.getText()))) {
+			return;
 		}
 		step(true);
 	}
 
-	// A complete count of the text shown is used as it is, so the main
-	// thread reads the text again only when there is none.
+	// Off the main thread; a newer query or edit drops it.
 	private void replaceAll() {
 		if (document == null || state.query().isEmpty()) {
 			return;
 		}
 		Text text = document.text();
-		Search.Matches matches = state.matches();
-		if (matches == null || matches.text() != text || matches.more() ||
-				!matches.query().equals(state.query())) {
-			matches = Search.all(text, state.query(), Integer.MAX_VALUE,
-					() -> false);
-		}
-		Text with = Text.of(replacement.getText());
-		// Asked before the new text is built, which memory may not hold.
-		if (code == null || matches.count() == 0 ||
-				!document.mayGrow(matches.count() * (Document.bytes(with) -
-						Document.bytes(Text.of(state.query().text()))))) {
-			return;
-		}
-		Search.Replace all = Search.replaceAll(matches,
-				with.toString());
-		int caret = Search.afterReplaceAll(matches, with.length(),
-				document.selection().start());
-		document.beginBatch();
-		document.replace(all.from(), all.to(), all.text());
-		document.select(caret, caret);
-		document.endBatch();
-		code.showFound();
+		Search.Query query = state.query();
+		String with = Text.of(replacement.getText()).toString();
+		int caret = document.selection().start();
+		int counted = counts;
+		Search.Cancel cancel = () -> counted != counts;
+		thread.execute(() -> {
+			Search.Replace all = Search.replaceAll(text, query, with, caret,
+					cancel);
+			handler.post(() -> {
+				if (all != null && !cancel.cancelled() && all.in(document)) {
+					code.showFound();
+				}
+			});
+		});
 	}
 
 	// Returns the first match at or after offset, round the end.

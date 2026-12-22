@@ -25,7 +25,17 @@ public final class Search {
 		}
 	}
 
-	public record Replace(int from, int to, Text text) {
+	public record Replace(int from, int to, Text text, int caret) {
+		// False when document refuses it, which changes nothing.
+		public boolean in(Document document) {
+			document.beginBatch();
+			boolean replaced = document.replace(from, to, text);
+			if (replaced) {
+				document.select(caret, caret);
+			}
+			document.endBatch();
+			return replaced;
+		}
 	}
 
 	public interface Cancel {
@@ -86,10 +96,11 @@ public final class Search {
 
 	// At most MAX; null when cancel stopped it.
 	public static Matches all(Text text, Query query, Cancel cancel) {
-		return all(text, query, MAX, cancel);
+		return all(text, query, 0, cancel);
 	}
 
-	public static Matches all(Text text, Query query, int max,
+	// From from on, the start of the text or the end of a match.
+	private static Matches all(Text text, Query query, int from,
 			Cancel cancel) {
 		if (query.isEmpty()) {
 			return new Matches(text, query, new int[0], false);
@@ -98,27 +109,28 @@ public final class Search {
 		int count = 0;
 		int length = query.text().length();
 		int read = SLICE;
-		for (int n = 0, lines = text.lineCount(), offset = 0; n < lines;
-				++n) {
+		int first = text.lineOf(from);
+		for (int n = first, lines = text.lineCount(),
+				offset = text.lineStart(first); n < lines; ++n) {
 			String line = text.line(n);
 			// A long line is read in slices to look at cancel in between.
-			for (int from = 0, next = 0; from <= line.length();
-					from += SLICE) {
+			for (int start = Math.max(0, from - offset), next = start;
+					start <= line.length(); start += SLICE) {
 				if (read >= SLICE) {
 					if (cancel.cancelled()) {
 						return null;
 					}
 					read = 0;
 				}
-				int to = from + SLICE;
-				read += Math.min(to, line.length() + 1) - from;
-				for (int at; (at = inLine(line, Math.max(from, next), to,
+				int to = start + SLICE;
+				read += Math.min(to, line.length() + 1) - start;
+				for (int at; (at = inLine(line, Math.max(start, next), to,
 						query)) > -1; next = at + length) {
-					if (count == max) {
+					if (count == MAX) {
 						return new Matches(text, query, starts, true);
 					} else if (count == starts.length) {
 						starts = Arrays.copyOf(starts,
-								(int) Math.min(max, count * 2L));
+								Math.min(MAX, count * 2));
 					}
 					starts[count++] = offset + at;
 				}
@@ -129,36 +141,41 @@ public final class Search {
 	}
 
 	// One change from the first match to the end of the last, so it is one
-	// step of undo; null when there is no match.
-	public static Replace replaceAll(Matches matches, CharSequence with) {
-		int n = matches.count();
-		if (n == 0) {
-			return null;
-		}
-		Text text = matches.text();
-		int length = matches.query().text().length();
-		String replacement = with.toString();
-		int first = matches.start(0);
+	// step of undo; null when there is no match or cancel stopped it. caret
+	// keeps its place, or goes to the start of the match it is in.
+	public static Replace replaceAll(Text text, Query query, String with,
+			int caret, Cancel cancel) {
+		// Longer than this, the document refuses it, so the rest need not
+		// be built.
+		long most = Math.max(Document.MAX_BYTES, Document.bytes(text));
+		int length = query.text().length();
+		int first = -1;
+		int end = 0;
+		int moved = 0;
 		StringBuilder sb = new StringBuilder();
-		for (int i = 0, at = first; i < n; ++i) {
-			int start = matches.start(i);
-			sb.append(text.substring(at, start)).append(replacement);
-			at = start + length;
-		}
-		return new Replace(first, matches.start(n - 1) + length,
-				Text.of(sb));
-	}
-
-	// Where offset is in the text once each match is replaced by length
-	// characters; in a match, at its start.
-	public static int afterReplaceAll(Matches matches, int length,
-			int offset) {
-		int old = matches.query().text().length();
-		int before = matches.after(offset);
-		if (before > 0 && offset < matches.start(before - 1) + old) {
-			offset = matches.start(--before);
-		}
-		return offset + before * (length - old);
+		Matches matches;
+		do {
+			matches = all(text, query, end, cancel);
+			if (matches == null) {
+				return null;
+			}
+			for (int i = 0; i < matches.count() && sb.length() <= most; ++i) {
+				int start = matches.start(i);
+				if (first < 0) {
+					first = end = start;
+				}
+				sb.append(text.substring(end, start)).append(with);
+				end = start + length;
+				if (end <= caret) {
+					moved += with.length() - length;
+				} else if (start < caret) {
+					caret = start;
+				}
+			}
+		} while (matches.more() && sb.length() <= most);
+		return first < 0
+				? null
+				: new Replace(first, end, Text.of(sb), caret + moved);
 	}
 
 	public static boolean isMatch(Text text, Query query, int start,
