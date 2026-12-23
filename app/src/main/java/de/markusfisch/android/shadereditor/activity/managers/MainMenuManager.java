@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -170,12 +169,9 @@ public class MainMenuManager {
 	private void resizeAndShow(@NonNull View anchor) {
 		Rect screenRect = new Rect();
 		anchor.getWindowVisibleDisplayFrame(screenRect);
-		int screenHeight = screenRect.height();
-
-		DisplayMetrics displayMetrics =
-				activity.getResources().getDisplayMetrics();
-		int padding = (int) (100 * displayMetrics.density);
-		int maxHeight = screenHeight - padding;
+		int[] anchorLocation = new int[2];
+		anchor.getLocationOnScreen(anchorLocation);
+		int maxHeight = screenRect.bottom - anchorLocation[1];
 
 		View contentView = popupWindow.getContentView();
 		contentView.measure(View.MeasureSpec.UNSPECIFIED,
