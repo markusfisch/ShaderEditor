@@ -1,9 +1,7 @@
 package de.markusfisch.android.shadereditor.service;
 
-import android.content.ComponentName;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.opengl.GLSurfaceView;
 import android.service.wallpaper.WallpaperService;
 import android.view.MotionEvent;
@@ -25,13 +23,10 @@ import de.markusfisch.android.shadereditor.database.Database;
 import de.markusfisch.android.shadereditor.preference.Preferences;
 import de.markusfisch.android.shadereditor.project.LegacyShaderProjectSource;
 import de.markusfisch.android.shadereditor.project.ShaderProjectSession;
-import de.markusfisch.android.shadereditor.receiver.BatteryLevelReceiver;
 import de.markusfisch.android.shadereditor.widget.ShaderView;
 
 public class ShaderWallpaperService extends WallpaperService {
 	private static final Set<ShaderWallpaperEngine> engines = new HashSet<>();
-
-	private ComponentName batteryLevelComponent;
 
 	public static boolean isRunning() {
 		return !engines.isEmpty();
@@ -44,17 +39,8 @@ public class ShaderWallpaperService extends WallpaperService {
 	}
 
 	@Override
-	public void onCreate() {
-		super.onCreate();
-		batteryLevelComponent = new ComponentName(this,
-				BatteryLevelReceiver.class);
-		enableComponent(batteryLevelComponent, true);
-	}
-
-	@Override
 	public void onDestroy() {
 		super.onDestroy();
-		enableComponent(batteryLevelComponent, false);
 		engines.clear();
 	}
 
@@ -242,12 +228,5 @@ public class ShaderWallpaperService extends WallpaperService {
 				return lifecycle;
 			}
 		}
-	}
-
-	private void enableComponent(ComponentName name, boolean enable) {
-		getPackageManager().setComponentEnabledSetting(name,
-				enable ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
-						PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-				PackageManager.DONT_KILL_APP);
 	}
 }

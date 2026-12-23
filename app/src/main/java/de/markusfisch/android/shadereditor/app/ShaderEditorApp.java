@@ -3,7 +3,6 @@ package de.markusfisch.android.shadereditor.app;
 import android.app.Application;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.os.Build;
 import android.os.StrictMode;
 
 import de.markusfisch.android.shadereditor.BuildConfig;
@@ -42,11 +41,11 @@ public class ShaderEditorApp extends Application {
 		// Other components will get this instance via Database.getInstance().
 		Database.getInstance(this);
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-			registerBatteryReceiver();
-		}
+		registerBatteryReceiver();
 	}
 
+	// In code, as ACTION_BATTERY_CHANGED never reaches a receiver of the
+	// manifest, on any version.
 	private void registerBatteryReceiver() {
 		IntentFilter filter = new IntentFilter();
 		filter.addAction(Intent.ACTION_BATTERY_LOW);
