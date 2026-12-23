@@ -7,11 +7,15 @@ import java.util.Arrays;
 public final class Search {
 	// A text with more is told as having more.
 	public static final int MAX = 10_000;
-	// next stopped before it was done.
+	// next or previous stopped before it was done.
 	public static final int UNKNOWN = -2;
+	// The characters a search on the main thread may read.
+	public static final int MAIN_CHARS = 20_000;
 
-	// The lines all reads between two looks at whether it is cancelled.
-	private static final int SLICE = 512;
+	// The characters all reads between two looks at cancel.
+	private static final int SLICE = 4_096;
+	// What getting to a line costs, in characters.
+	private static final int LINE = 32;
 
 	public record Query(String text, boolean matchCase, boolean wholeWord) {
 		public static final Query NONE = new Query("", false, false);
@@ -25,6 +29,8 @@ public final class Search {
 	}
 
 	public interface Cancel {
+		Cancel NEVER = () -> false;
+
 		boolean cancelled();
 	}
 
@@ -91,21 +97,31 @@ public final class Search {
 		int[] starts = new int[16];
 		int count = 0;
 		int length = query.text().length();
+		int read = SLICE;
 		for (int n = 0, lines = text.lineCount(), offset = 0; n < lines;
 				++n) {
-			if (n % SLICE == 0 && cancel.cancelled()) {
-				return null;
-			}
 			String line = text.line(n);
-			for (int at = inLine(line, 0, query); at > -1;
-					at = inLine(line, at + length, query)) {
-				if (count == max) {
-					return new Matches(text, query, starts, true);
-				} else if (count == starts.length) {
-					starts = Arrays.copyOf(starts,
-							(int) Math.min(max, count * 2L));
+			// A long line is read in slices to look at cancel in between.
+			for (int from = 0, next = 0; from <= line.length();
+					from += SLICE) {
+				if (read >= SLICE) {
+					if (cancel.cancelled()) {
+						return null;
+					}
+					read = 0;
 				}
-				starts[count++] = offset + at;
+				int to = from + SLICE;
+				read += Math.min(to, line.length() + 1) - from;
+				for (int at; (at = inLine(line, Math.max(from, next), to,
+						query)) > -1; next = at + length) {
+					if (count == max) {
+						return new Matches(text, query, starts, true);
+					} else if (count == starts.length) {
+						starts = Arrays.copyOf(starts,
+								(int) Math.min(max, count * 2L));
+					}
+					starts[count++] = offset + at;
+				}
 			}
 			offset += line.length() + 1;
 		}
@@ -148,31 +164,31 @@ public final class Search {
 	public static boolean isMatch(Text text, Query query, int start,
 			int end) {
 		return !query.isEmpty() && end - start == query.text().length() &&
-				next(text, query, start, 1) == start;
+				next(text, query, start, MAIN_CHARS, Cancel.NEVER) == start;
 	}
 
 	// -1 when there is none.
 	public static int inLine(String line, int from, Query query) {
+		return inLine(line, from, Integer.MAX_VALUE, query);
+	}
+
+	// The first that starts before to; -1 when there is none.
+	public static int inLine(String line, int from, int to, Query query) {
 		if (query.isEmpty()) {
 			return -1;
 		}
 		String q = query.text();
 		int length = q.length();
-		char lower = Character.toLowerCase(q.charAt(0));
-		char upper = Character.toUpperCase(q.charAt(0));
-		for (int at = Math.max(0, from), last = line.length() - length;
+		boolean anyCase = !query.matchCase();
+		char lower = anyCase ? Character.toLowerCase(q.charAt(0)) : q.charAt(0);
+		char upper = anyCase ? Character.toUpperCase(q.charAt(0)) : lower;
+		for (int at = Math.max(0, from),
+				last = Math.min(line.length() - length, to - 1);
 				at <= last; ++at) {
-			if (query.matchCase()) {
-				at = line.indexOf(q, at);
-				if (at < 0) {
-					return -1;
-				}
-			} else {
-				char c = line.charAt(at);
-				if ((c != lower && c != upper) ||
-						!line.regionMatches(true, at, q, 0, length)) {
-					continue;
-				}
+			char c = line.charAt(at);
+			if ((c != lower && c != upper) ||
+					!line.regionMatches(anyCase, at, q, 0, length)) {
+				continue;
 			}
 			if (!query.wholeWord() || isWhole(line, at, at + length)) {
 				return at;
@@ -182,20 +198,23 @@ public final class Search {
 	}
 
 	// From the start after the end; -1 when the text has none, UNKNOWN when
-	// none is found within lines lines.
-	public static int next(Text text, Query query, int offset, int lines) {
+	// none is found within chars characters or cancel stopped it.
+	public static int next(Text text, Query query, int offset, int chars,
+			Cancel cancel) {
 		if (query.isEmpty()) {
 			return -1;
 		}
 		int count = text.lineCount();
 		int first = text.lineOf(offset);
 		int column = offset - text.lineStart(first);
+		long read = 0;
 		for (int i = 0; i <= count; ++i) {
-			if (i == lines) {
-				return UNKNOWN;
-			}
 			int n = (first + i) % count;
 			String line = text.line(n);
+			read += line.length() + LINE;
+			if (read > chars || cancel.cancelled()) {
+				return UNKNOWN;
+			}
 			// Start at the line boundary so matches agree with all()
 			// even when the caret is inside a match.
 			int at = inLine(line, 0, query);
@@ -209,8 +228,9 @@ public final class Search {
 		return -1;
 	}
 
-	// From the end before the start; -1 when the text has none.
-	public static int previous(Text text, Query query, int offset) {
+	// From the end before the start; as next otherwise.
+	public static int previous(Text text, Query query, int offset, int chars,
+			Cancel cancel) {
 		if (query.isEmpty()) {
 			return -1;
 		}
@@ -218,9 +238,14 @@ public final class Search {
 		int first = text.lineOf(offset);
 		int column = offset - text.lineStart(first);
 		int length = query.text().length();
+		long read = 0;
 		for (int i = 0; i <= count; ++i) {
 			int n = ((first - i) % count + count) % count;
 			String line = text.line(n);
+			read += line.length() + LINE;
+			if (read > chars || cancel.cancelled()) {
+				return UNKNOWN;
+			}
 			int last = -1;
 			for (int at = inLine(line, 0, query);
 					at > -1 && (i > 0 || at < column);

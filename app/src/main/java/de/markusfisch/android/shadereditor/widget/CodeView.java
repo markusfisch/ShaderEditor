@@ -206,6 +206,8 @@ public class CodeView extends View {
 	private Document document;
 	// What Find marks on the lines on screen; nothing when empty.
 	private Search.Query found = Search.Query.NONE;
+	// Its count, or null while it is counted.
+	private Search.Matches foundMatches;
 	private Runnable documentShown;
 	private EditCommands commands;
 	private KeyCommands keys;
@@ -361,11 +363,13 @@ public class CodeView extends View {
 		documentShown = shown;
 	}
 
-	// From the lines' own text in the frame that draws them; nothing for an
-	// empty query.
-	public void setFound(@NonNull Search.Query query) {
-		if (!query.equals(found)) {
+	// From the count, or the lines' own text in the frame that draws them;
+	// nothing for an empty query.
+	public void setFound(@NonNull Search.Query query,
+			@Nullable Search.Matches matches) {
+		if (!query.equals(found) || matches != foundMatches) {
 			found = query;
+			foundMatches = matches;
 			invalidate();
 		}
 	}
@@ -908,8 +912,9 @@ public class CodeView extends View {
 			}
 			canvas.translate(textLeft, top);
 			if (!found.isEmpty()) {
-				drawFound(canvas, s, layout, selStart - lineStart,
-						selEnd - lineStart);
+				drawFound(canvas, text, lineStart, s, layout,
+						selStart - lineStart, selEnd - lineStart,
+						clipLeft - textLeft, right - textLeft);
 			}
 			if (selStart < selEnd && selStart <= lineEnd &&
 					selEnd > lineStart) {
@@ -968,17 +973,39 @@ public class CodeView extends View {
 		}
 	}
 
-	// Marks the matches of found in line s, but the one that is the
-	// selection, which the selection marks.
-	private void drawFound(Canvas canvas, String s, LineLayout layout,
-			int selStart, int selEnd) {
+	// Marks the matches of found in line s from left to right, but the one
+	// that is the selection, which the selection marks. From the count if
+	// it has them, else read from the line's start, or from left if far.
+	private void drawFound(Canvas canvas, Text text, int lineStart, String s,
+			LineLayout layout, int selStart, int selEnd, float left,
+			float right) {
 		fill.setColor(appearance.foundColor);
 		int length = found.text().length();
-		for (int at = Search.inLine(s, 0, found); at > -1;
-				at = Search.inLine(s, at + length, found)) {
-			if (at != selStart || at + length != selEnd) {
-				layout.drawSelection(canvas, at, at + length, fill);
+		int from = Math.max(0, layout.offsetAt(left) - length);
+		int to = Math.min(s.length(), layout.offsetAt(right) + 1);
+		Search.Matches matches = foundMatches;
+		if (matches != null && matches.text() == text &&
+				matches.query().equals(found) && (!matches.more() ||
+				lineStart + to <= matches.start(matches.count() - 1))) {
+			for (int i = matches.after(lineStart + from);
+					i < matches.count() && matches.start(i) < lineStart + to;
+					++i) {
+				drawFound(canvas, layout, matches.start(i) - lineStart,
+						length, selStart, selEnd);
 			}
+			return;
+		}
+		for (int at = Search.inLine(s, to > Search.MAIN_CHARS ? from : 0, to,
+				found); at > -1;
+				at = Search.inLine(s, at + length, to, found)) {
+			drawFound(canvas, layout, at, length, selStart, selEnd);
+		}
+	}
+
+	private void drawFound(Canvas canvas, LineLayout layout, int at,
+			int length, int selStart, int selEnd) {
+		if (at != selStart || at + length != selEnd) {
+			layout.drawSelection(canvas, at, at + length, fill);
 		}
 	}
 

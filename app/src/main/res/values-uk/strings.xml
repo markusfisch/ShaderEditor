@@ -89,21 +89,21 @@
 	<string name="new_editor">New editor</string>
 	<string name="new_editor_summary">Built for large shaders; still being tested</string>
 	<string name="text_too_large">Not changed: the text would be larger than 16 MiB</string>
-	<string name="copy_failed">Couldn\'t copy to clipboard</string>
-	<string name="a11y_code_line">Line %1$d of %2$d</string>
-	<string name="a11y_selected">Selected %1$s</string>
-	<string name="find">Find</string>
-	<string name="find_hint">Find</string>
-	<string name="find_close">Close find</string>
-	<string name="find_previous">Previous match</string>
-	<string name="find_next">Next match</string>
+	<string name="copy_failed">Не вдалося скопіювати в буфер обміну</string>
+	<string name="a11y_code_line">Рядок %1$d з %2$d</string>
+	<string name="a11y_selected">Виділено: %1$s</string>
+	<string name="find">Знайти</string>
+	<string name="find_hint">Знайти</string>
+	<string name="find_close">Закрити пошук</string>
+	<string name="find_previous">Попередній збіг</string>
+	<string name="find_next">Наступний збіг</string>
 	<string name="find_count">%1$d/%2$s</string>
 	<string name="find_many">9999+</string>
-	<string name="match_case">Match case</string>
-	<string name="whole_word">Whole word</string>
-	<string name="a11y_find_match">Match %1$d of %2$s, line %3$d</string>
-	<string name="a11y_find_none">No matches</string>
-	<string name="a11y_find_matches">Matches: %1$s</string>
+	<string name="match_case">Враховувати регістр</string>
+	<string name="whole_word">Ціле слово</string>
+	<string name="a11y_find_match">Збіг %1$d з %2$s, рядок %3$d</string>
+	<string name="a11y_find_none">Немає збігів</string>
+	<string name="a11y_find_matches">Збігів: %1$s</string>
 	<string name="replace">Замінити</string>
 	<string name="replace_with">Замінити на</string>
 	<string name="replace_all_short">Усі</string>
@@ -244,9 +244,9 @@
 
 	<!-- LoadSampleFragment -->
 	<string name="load_sample">Завантажити зразок</string>
-	<string name="samples_section_start_here">Start here</string>
-	<string name="samples_section_device_inputs">Device inputs</string>
-	<string name="samples_section_techniques">Techniques</string>
+	<string name="samples_section_start_here">З чого почати</string>
+	<string name="samples_section_device_inputs">Дані пристрою</string>
+	<string name="samples_section_techniques">Прийоми</string>
 	<string name="sample_battery_name">Батарея</string>
 	<string name="sample_battery_rationale">Горизонтальний датчик батареї</string>
 	<string name="sample_camera_back_name">Задня камера</string>
