@@ -51,6 +51,7 @@ public class EditorFragment extends Fragment {
 	private EditorDraft editorDraft;
 	private boolean textRestored;
 	private boolean hasDraftFile;
+	private boolean codeFocused;
 	// The new editor's, else null.
 	@Nullable
 	private CodeEditor codeEditor;
@@ -411,11 +412,16 @@ public class EditorFragment extends Fragment {
 
 	public boolean toggleCode() {
 		boolean visible = isCodeVisible();
+		View code = codeEditor != null ? editorContainer : shaderEditor;
+		if (visible) {
+			codeFocused = code.isFocused();
+		}
 		editorContainer.setVisibility(visible ? View.GONE : View.VISIBLE);
 		if (visible) {
-			SoftKeyboard.hide(getActivity(), codeEditor != null
-					? editorContainer
-					: shaderEditor);
+			SoftKeyboard.hide(getActivity(), code);
+		} else if (codeFocused) {
+			// Hiding took the focus and nothing gives it back.
+			code.requestFocus();
 		}
 		return visible;
 	}
