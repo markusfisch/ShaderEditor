@@ -12,6 +12,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 
+import de.markusfisch.android.shadereditor.database.DatabaseContract.ShaderColumns;
+
 public class ShaderDaoTest {
 	private final Context context = InstrumentationRegistry.getInstrumentation()
 			.getTargetContext();
@@ -21,14 +23,16 @@ public class ShaderDaoTest {
 		try (var helper = newDatabase()) {
 			ShaderDao dao = new ShaderDao(helper, context);
 			assertNull(dao.getRandomShader());
-			long id = dao.insertShader("", "large", null, 1f);
+			String emptySource = "";
+			String name = "large";
+			long id = dao.insertShader(emptySource, name, null, 1f);
 			assertTrue(id > 0);
-			assertEquals("", dao.getShader(id).fragmentShader());
+			assertEquals(emptySource, dao.getShader(id).fragmentShader());
 			String source = largeSource();
 			dao.updateShader(id, source, null, .5f);
 			var shader = dao.getShader(id);
 			assertEquals(source, shader.fragmentShader());
-			assertEquals("large", shader.name());
+			assertEquals(name, shader.name());
 			assertEquals(.5f, shader.quality(), 0f);
 			assertEquals(shader, dao.getRandomShader());
 			dao.removeShader(id);
@@ -56,14 +60,20 @@ public class ShaderDaoTest {
 	@Test
 	public void importsBackupWithoutNameOrQuality() {
 		try (var src = SQLiteDatabase.create(null); var dst = newDatabase()) {
-			src.execSQL("CREATE TABLE shaders (_id INTEGER PRIMARY KEY," +
-					" shader TEXT, thumb BLOB, created TEXT, modified TEXT)");
-			src.execSQL("INSERT INTO shaders VALUES (42, 'source', NULL," +
-					" '2020-01-01', '2020-01-02')");
+			String source = "source";
+			src.execSQL("CREATE TABLE " + ShaderColumns.TABLE_NAME + " (" +
+					ShaderColumns._ID + " INTEGER PRIMARY KEY," +
+					ShaderColumns.FRAGMENT_SHADER + " TEXT," +
+					ShaderColumns.THUMB + " BLOB," +
+					ShaderColumns.CREATED + " TEXT," +
+					ShaderColumns.MODIFIED + " TEXT)");
+			src.execSQL("INSERT INTO " + ShaderColumns.TABLE_NAME +
+					" VALUES (42, ?, NULL, '2020-01-01', '2020-01-02')",
+					new Object[]{source});
 			assertTrue(ShaderDao.buildSchema(context).onImport(
 					dst.getWritableDatabase(), src));
 			var shader = new ShaderDao(dst, context).getRandomShader();
-			assertEquals("source", shader.fragmentShader());
+			assertEquals(source, shader.fragmentShader());
 			assertNull(shader.name());
 			assertEquals(1f, shader.quality(), 0f);
 		}
@@ -79,7 +89,7 @@ public class ShaderDaoTest {
 			@Override
 			public void onCreate(SQLiteDatabase db) {
 				ShaderDao.buildSchema(context).onCreate(db);
-				db.delete("shaders", null, null);
+				db.delete(ShaderColumns.TABLE_NAME, null, null);
 			}
 
 			@Override
