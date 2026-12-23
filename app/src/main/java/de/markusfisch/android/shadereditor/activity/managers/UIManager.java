@@ -14,6 +14,8 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import de.markusfisch.android.shadereditor.R;
 import de.markusfisch.android.shadereditor.app.ShaderEditorApp;
 import de.markusfisch.android.shadereditor.fragment.EditorFragment;
+import de.markusfisch.android.shadereditor.view.SoftKeyboard;
+import de.markusfisch.android.shadereditor.widget.FittingLinearLayout;
 import de.markusfisch.android.shadereditor.widget.TouchThruDrawerLayout;
 
 public class UIManager {
@@ -22,6 +24,9 @@ public class UIManager {
 	private final ExtraKeysManager extraKeysManager;
 	private final ShaderViewManager shaderViewManager;
 	private final Toolbar toolbar;
+	private final View toolbarFrame;
+	private final View statusbar;
+	private final View extraKeys;
 	private final TouchThruDrawerLayout drawerLayout;
 
 	public final ActionBarDrawerToggle drawerToggle;
@@ -37,6 +42,12 @@ public class UIManager {
 
 		toolbar = activity.findViewById(R.id.toolbar);
 		activity.setSupportActionBar(toolbar);
+		toolbarFrame = activity.findViewById(R.id.toolbar_frame);
+		statusbar = activity.findViewById(R.id.statusbar);
+		extraKeys = activity.findViewById(R.id.extra_keys);
+		FittingLinearLayout mainLayout = activity.findViewById(
+				R.id.main_layout);
+		mainLayout.setFit(this::fitToolbar);
 
 		drawerLayout = activity.findViewById(R.id.drawer_layout);
 		drawerToggle = new ActionBarDrawerToggle(
@@ -107,6 +118,35 @@ public class UIManager {
 				ShaderEditorApp.preferences.showLineNumbers());
 		editorFragment.updateHighlighting();
 		activity.invalidateOptionsMenu();
+	}
+
+	public boolean isToolbarHidden() {
+		return toolbarFrame.getVisibility() != View.VISIBLE;
+	}
+
+	// Hide the toolbar while an on-screen keyboard leaves too little room
+	// for the code. This is decided on every measure from what is on
+	// screen, so without a keyboard the toolbar is always there.
+	private boolean fitToolbar(@NonNull FittingLinearLayout layout) {
+		boolean hide = ToolbarSpace.stepsAside(
+				// Find, in the toolbar's place, leaves the screen as it is.
+				toolbar.getVisibility() == View.VISIBLE &&
+						editorFragment.isCodeVisible() &&
+						SoftKeyboard.isOpen(layout),
+				layout.getMeasuredHeight() -
+						layout.getPaddingTop() -
+						layout.getPaddingBottom() -
+						toolbar.getLayoutParams().height -
+						(extraKeys.getVisibility() == View.VISIBLE
+								? extraKeys.getMeasuredHeight()
+								: 0),
+				editorFragment.getLineHeight());
+		if (hide == isToolbarHidden()) {
+			return false;
+		}
+		toolbarFrame.setVisibility(hide ? View.GONE : View.VISIBLE);
+		statusbar.setVisibility(hide ? View.VISIBLE : View.GONE);
+		return true;
 	}
 
 	public void toggleCodeVisibility() {

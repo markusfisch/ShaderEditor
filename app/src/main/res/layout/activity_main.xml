@@ -12,13 +12,30 @@
 		android:layout_height="match_parent">
 
 		<!-- LinearLayout to manage vertical space -->
-		<LinearLayout
+		<de.markusfisch.android.shadereditor.widget.FittingLinearLayout
 			android:id="@+id/main_layout"
 			android:layout_width="match_parent"
 			android:layout_height="match_parent"
 			android:orientation="vertical">
 
-			<include layout="@layout/toolbar_main" />
+			<!-- Status bar background while the toolbar is hidden -->
+			<View
+				android:id="@+id/statusbar"
+				android:layout_width="match_parent"
+				android:layout_height="0dp"
+				android:background="@color/primary_translucent"
+				android:visibility="gone" />
+
+			<!-- Hidden while the toolbar steps aside for the code. Find
+				hides the toolbar in it on its own. -->
+			<FrameLayout
+				android:id="@+id/toolbar_frame"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content">
+
+				<include layout="@layout/toolbar_main" />
+
+			</FrameLayout>
 
 			<!-- Find, in the toolbar's place while it is open. -->
 			<ViewStub
@@ -53,7 +70,7 @@
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content" />
 
-		</LinearLayout>
+		</de.markusfisch.android.shadereditor.widget.FittingLinearLayout>
 
 		<!-- Nav bar background for SDK35+ -->
 		<include layout="@layout/navbar"/>

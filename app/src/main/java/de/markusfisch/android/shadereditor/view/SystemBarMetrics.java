@@ -53,6 +53,7 @@ public class SystemBarMetrics {
 		if (mainLayout != null) {
 			setWindowInsets(mainLayout,
 					activity.findViewById(R.id.toolbar),
+					activity.findViewById(R.id.statusbar),
 					navbar,
 					insets);
 		}
@@ -61,6 +62,7 @@ public class SystemBarMetrics {
 	private static void setWindowInsets(
 			final View mainLayout,
 			@Nullable final View toolbar,
+			@Nullable final View statusbar,
 			@Nullable final View navbar,
 			@Nullable final Rect windowInsets) {
 		ViewCompat.setOnApplyWindowInsetsListener(mainLayout, (v, insets) -> {
@@ -88,6 +90,10 @@ public class SystemBarMetrics {
 			if (find != null) {
 				find.setPadding(find.getPaddingLeft(), top,
 						find.getPaddingRight(), find.getPaddingBottom());
+			}
+			if (statusbar != null) {
+				statusbar.getLayoutParams().height = top;
+				statusbar.requestLayout();
 			}
 
 			if (bottom > 0) {

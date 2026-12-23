@@ -359,6 +359,10 @@ public class MainActivity extends AppCompatActivity {
 			}
 
 			private void showError(String error) {
+				// It would cover what is left of the code.
+				if (uiManager.isToolbarHidden()) {
+					return;
+				}
 				Snackbar snackbar = Snackbar.make(mainCoordinator,
 								error,
 								Snackbar.LENGTH_LONG)
