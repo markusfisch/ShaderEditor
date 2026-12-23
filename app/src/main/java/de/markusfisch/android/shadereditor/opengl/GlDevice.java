@@ -190,16 +190,22 @@ final class GlDevice {
 		return message;
 	}
 
+	// Six square faces in two columns and three rows.
+	static int cubemapSideLength(int width, int height) {
+		return width > 0 && width % 2 == 0 && width * 3L == height * 2L
+				? width / 2
+				: 0;
+	}
+
 	@Nullable
 	String uploadCubemapFromAtlas(@NonNull GlCubemap cubemap,
 			@NonNull Bitmap bitmap) {
+		int sideLength = cubemapSideLength(bitmap.getWidth(), bitmap.getHeight());
+		if (sideLength == 0) {
+			return "Expected a cubemap atlas of 2 x 3 square faces";
+		}
 		bindTexture(0, cubemap);
 
-		int bitmapWidth = bitmap.getWidth();
-		int bitmapHeight = bitmap.getHeight();
-		int sideWidth = (int) Math.ceil(bitmapWidth / 2f);
-		int sideHeight = Math.round(bitmapHeight / 3f);
-		int sideLength = Math.min(sideWidth, sideHeight);
 		int x = 0;
 		int y = 0;
 		String message = null;
@@ -222,9 +228,9 @@ final class GlDevice {
 				return message;
 			}
 
-			if ((x += sideWidth) >= bitmapWidth) {
+			if ((x += sideLength) >= bitmap.getWidth()) {
 				x = 0;
-				y += sideHeight;
+				y += sideLength;
 			}
 		}
 

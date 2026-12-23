@@ -14,7 +14,6 @@ import android.view.WindowManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.util.Collections;
 import java.util.List;
 
 import javax.microedition.khronos.egl.EGLConfig;
@@ -167,7 +166,6 @@ public class ShaderRenderer implements GLSurfaceView.Renderer {
 			var reloadResult = programManager.reload(context, device);
 			submitErrors(reloadResult.textureErrors());
 			if (reloadResult.succeeded()) {
-				submitErrors(Collections.emptyList());
 				builtinUniforms.configure(
 						device,
 						programManager.getMainProgram(),
