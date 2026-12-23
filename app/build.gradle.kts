@@ -13,6 +13,7 @@ android {
 
 		versionCode = 95
 		versionName = "2.37.0"
+		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
 		vectorDrawables {
 			useSupportLibrary = true
@@ -64,4 +65,5 @@ dependencies {
 	debugImplementation(libs.leakcanary.android)
 
 	testImplementation(libs.junit)
+	androidTestImplementation(libs.androidx.test.runner)
 }

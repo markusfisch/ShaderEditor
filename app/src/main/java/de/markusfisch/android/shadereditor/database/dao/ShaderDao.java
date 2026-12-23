@@ -3,8 +3,10 @@ package de.markusfisch.android.shadereditor.database.dao;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.os.Build;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -22,6 +24,7 @@ import java.util.Locale;
 import de.markusfisch.android.shadereditor.R;
 import de.markusfisch.android.shadereditor.database.DataRecords;
 import de.markusfisch.android.shadereditor.database.DatabaseContract;
+import de.markusfisch.android.shadereditor.database.DatabaseContract.ShaderColumns;
 import de.markusfisch.android.shadereditor.database.DatabaseTable;
 import de.markusfisch.android.shadereditor.resource.Resources;
 
@@ -39,23 +42,8 @@ public class ShaderDao {
 	// region Public API
 	@Nullable
 	public DataRecords.Shader getShader(long id) {
-		String query =
-				"SELECT " + DatabaseContract.ShaderColumns._ID + "," + DatabaseContract.ShaderColumns.FRAGMENT_SHADER + "," + DatabaseContract.ShaderColumns.NAME + "," +
-						DatabaseContract.ShaderColumns.MODIFIED + "," + DatabaseContract.ShaderColumns.QUALITY + " FROM " + DatabaseContract.ShaderColumns.TABLE_NAME + " WHERE " + DatabaseContract.ShaderColumns._ID + " = ?";
-
-		SQLiteDatabase db = dbHelper.getReadableDatabase();
-		try (var cursor = db.rawQuery(query, new String[]{String.valueOf(id)})) {
-			if (cursor.moveToFirst()) {
-				return new DataRecords.Shader(
-						CursorHelpers.getLong(cursor, DatabaseContract.ShaderColumns._ID),
-						CursorHelpers.getString(cursor,
-								DatabaseContract.ShaderColumns.FRAGMENT_SHADER),
-						CursorHelpers.getString(cursor, DatabaseContract.ShaderColumns.NAME),
-						CursorHelpers.getString(cursor, DatabaseContract.ShaderColumns.MODIFIED),
-						CursorHelpers.getFloat(cursor, DatabaseContract.ShaderColumns.QUALITY));
-			}
-		}
-		return null;
+		return readShader(" WHERE " + ShaderColumns._ID + " = ?",
+				new String[]{String.valueOf(id)});
 	}
 
 	public List<DataRecords.ShaderInfo> getShaders(boolean sortByLastModification) {
@@ -84,24 +72,45 @@ public class ShaderDao {
 
 	@Nullable
 	public DataRecords.Shader getRandomShader() {
-		String query =
-				"SELECT " + DatabaseContract.ShaderColumns._ID + "," + DatabaseContract.ShaderColumns.FRAGMENT_SHADER + "," + DatabaseContract.ShaderColumns.NAME + "," +
-						DatabaseContract.ShaderColumns.MODIFIED + "," + DatabaseContract.ShaderColumns.QUALITY + " FROM " + DatabaseContract.ShaderColumns.TABLE_NAME +
-						" ORDER BY RANDOM() LIMIT 1";
+		return readShader(" ORDER BY RANDOM() LIMIT 1", null);
+	}
 
+	@Nullable
+	private DataRecords.Shader readShader(String clause, @Nullable String[] args) {
+		String query = "SELECT " + ShaderColumns._ID + "," + ShaderColumns.NAME +
+				"," + ShaderColumns.MODIFIED + "," + ShaderColumns.QUALITY +
+				" FROM " + ShaderColumns.TABLE_NAME + clause;
 		SQLiteDatabase db = dbHelper.getReadableDatabase();
-		try (var cursor = db.rawQuery(query, null)) {
-			if (cursor.moveToFirst()) {
-				return new DataRecords.Shader(
-						CursorHelpers.getLong(cursor, DatabaseContract.ShaderColumns._ID),
-						CursorHelpers.getString(cursor,
-								DatabaseContract.ShaderColumns.FRAGMENT_SHADER),
-						CursorHelpers.getString(cursor, DatabaseContract.ShaderColumns.NAME),
-						CursorHelpers.getString(cursor, DatabaseContract.ShaderColumns.MODIFIED),
-						CursorHelpers.getFloat(cursor, DatabaseContract.ShaderColumns.QUALITY));
-			}
+		// Read metadata and source from the same snapshot.
+		if (Build.VERSION.SDK_INT >= 35) {
+			db.beginTransactionReadOnly();
+		} else {
+			db.beginTransactionNonExclusive();
 		}
-		return null;
+		try (Cursor cursor = db.rawQuery(query, args)) {
+			DataRecords.Shader shader = null;
+			if (cursor.moveToFirst()) {
+				long id = CursorHelpers.getLong(cursor, ShaderColumns._ID);
+				shader = new DataRecords.Shader(id, readSource(db, id),
+						CursorHelpers.getString(cursor, ShaderColumns.NAME),
+						CursorHelpers.getString(cursor, ShaderColumns.MODIFIED),
+						CursorHelpers.getFloat(cursor, ShaderColumns.QUALITY));
+			}
+			db.setTransactionSuccessful();
+			return shader;
+		} finally {
+			db.endTransaction();
+		}
+	}
+
+	// A scalar query reads the text directly, even when it is too large
+	// to fit in a CursorWindow.
+	private static String readSource(SQLiteDatabase db, long id) {
+		return DatabaseUtils.stringForQuery(db,
+				"SELECT " + ShaderColumns.FRAGMENT_SHADER +
+						" FROM " + ShaderColumns.TABLE_NAME +
+						" WHERE " + ShaderColumns._ID + " = ?",
+				new String[]{String.valueOf(id)});
 	}
 
 	@Nullable
@@ -307,23 +316,29 @@ public class ShaderDao {
 	private static boolean importShaders(
 			SQLiteDatabase dst,
 			SQLiteDatabase src) {
-		try (Cursor cursor = src.rawQuery(
-				"SELECT *" +
-						" FROM " + DatabaseContract.ShaderColumns.TABLE_NAME +
-						" ORDER BY " + DatabaseContract.ShaderColumns._ID,
-				null)) {
-			if (cursor == null) {
-				return false;
+		String projection = ShaderColumns._ID + "," + ShaderColumns.THUMB +
+				"," + ShaderColumns.CREATED + "," + ShaderColumns.MODIFIED;
+		// Older backups may lack the name or quality column.
+		try (Cursor columns = src.rawQuery("SELECT * FROM " +
+				ShaderColumns.TABLE_NAME + " LIMIT 0", null)) {
+			if (columns.getColumnIndex(ShaderColumns.NAME) >= 0) {
+				projection += "," + ShaderColumns.NAME;
 			}
-			int shaderIndex =
-					cursor.getColumnIndex(DatabaseContract.ShaderColumns.FRAGMENT_SHADER);
+			if (columns.getColumnIndex(ShaderColumns.QUALITY) >= 0) {
+				projection += "," + ShaderColumns.QUALITY;
+			}
+		}
+		try (Cursor cursor = src.rawQuery("SELECT " + projection +
+				" FROM " + ShaderColumns.TABLE_NAME +
+				" ORDER BY " + ShaderColumns._ID, null)) {
+			int idIndex = cursor.getColumnIndexOrThrow(ShaderColumns._ID);
 			int thumbIndex = cursor.getColumnIndex(DatabaseContract.ShaderColumns.THUMB);
 			int nameIndex = cursor.getColumnIndex(DatabaseContract.ShaderColumns.NAME);
 			int qualityIndex = cursor.getColumnIndex(DatabaseContract.ShaderColumns.QUALITY);
 			boolean success = true;
 			if (cursor.moveToFirst()) {
 				do {
-					String source = cursor.getString(shaderIndex);
+					String source = readSource(src, cursor.getLong(idIndex));
 					String name = nameIndex >= 0 ? cursor.getString(nameIndex) : null;
 					float quality = qualityIndex >= 0 && !cursor.isNull(qualityIndex)
 							? cursor.getFloat(qualityIndex) : 1f;
