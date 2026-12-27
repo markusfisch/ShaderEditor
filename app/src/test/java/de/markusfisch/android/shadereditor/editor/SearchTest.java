@@ -3,6 +3,7 @@ package de.markusfisch.android.shadereditor.editor;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -112,29 +113,28 @@ public class SearchTest {
 		Document document = new Document(Text.of(
 				"vec4 a = texture2D(t, uv);\nfloat b;\nvec4 c = TEXTURE2D(u);"));
 		String before = document.text().toString();
-		Search.Replace all = Search.replaceAll(Search.all(document.text(),
-				query("texture2D", false, true), Integer.MAX_VALUE, GO_ON),
-				"texture");
-		document.replace(all.from(), all.to(), all.text());
+		assertTrue(Search.replaceAll(document.text(),
+				query("texture2D", false, true), "texture", 0, GO_ON)
+				.in(document));
 		assertEquals("vec4 a = texture(t, uv);\nfloat b;\nvec4 c = texture(u);",
 				document.text().toString());
 		document.undo();
 		assertEquals(before, document.text().toString());
 		assertFalse(document.canUndo());
-		assertNull(Search.replaceAll(Search.all(document.text(),
-				query("zzz", true, false), GO_ON), "y"));
+		assertNull(Search.replaceAll(document.text(),
+				query("zzz", true, false), "y", 0, GO_ON));
 	}
 
 	@Test
 	public void replaceAllKeepsAPlaceInTheText() {
-		Search.Matches matches = Search.all(Text.of("a col b\ncol = col;"),
-				query("col", true, false), GO_ON);
+		Text text = Text.of("a col b\ncol = col;");
 		// "a color b\ncolor = color;"
 		int[][] places = {{0, 0}, {2, 2}, {3, 2}, {5, 7}, {8, 10}, {14, 18},
 				{17, 23}};
 		for (int[] place : places) {
-			assertEquals(place[1],
-					Search.afterReplaceAll(matches, 5, place[0]));
+			assertEquals(place[1], Search.replaceAll(text,
+					query("col", true, false), "color", place[0],
+					GO_ON).caret());
 		}
 	}
 
@@ -150,27 +150,72 @@ public class SearchTest {
 	}
 
 	@Test
-	public void aCompleteCountReplacesAsAFreshScanDoes() {
-		StringBuilder sb = new StringBuilder();
-		for (int i = 0; i < 1500; ++i) {
-			sb.append("float radius").append(i)
-					.append(" = Radius * _radius + radius;\n");
-		}
-		Text text = Text.of(sb);
-		for (boolean matchCase : new boolean[]{false, true}) {
-			for (boolean wholeWord : new boolean[]{false, true}) {
-				Search.Query query = query("radius", matchCase, wholeWord);
-				Search.Matches counted = Search.all(text, query, GO_ON);
-				assertFalse(counted.more());
-				Search.Replace reused = Search.replaceAll(counted, "r");
-				Search.Replace fresh = Search.replaceAll(Search.all(text,
-						query, Integer.MAX_VALUE, GO_ON), "r");
-				assertEquals(fresh.from(), reused.from());
-				assertEquals(fresh.to(), reused.to());
-				assertEquals(fresh.text().toString(),
-						reused.text().toString());
+	public void replaceAllGoesOnBehindTheMatchesACountKeeps() {
+		// In one long line, and in lines.
+		for (String part : new String[]{"aaab", "aaa\nb"}) {
+			String s = part.repeat(Search.MAX * 2);
+			int caret = part.length() * Search.MAX;
+			int[] looks = {0};
+			Search.Replace all = Search.replaceAll(Text.of(s),
+					query("aa", true, false), "xyz", caret, () -> {
+						++looks[0];
+						return false;
+					});
+			assertEquals(s.replace("aa", "xyz"), s.substring(0, all.from()) +
+					all.text() + s.substring(all.to()));
+			assertEquals(caret + Search.MAX, all.caret());
+			// It can be cancelled whenever it looks.
+			for (int look = looks[0]; look > 0; --look) {
+				int[] left = {look};
+				assertNull(Search.replaceAll(Text.of(s),
+						query("aa", true, false), "xyz", caret,
+						() -> --left[0] == 0));
 			}
 		}
+	}
+
+	// In any case, a letter can match one of another length in UTF-8.
+	@Test
+	public void replaceAllAtTheLimitCountsTheBytesOfWhatMatched() {
+		Document document = full("i");
+		int end = document.text().length();
+		document.select(end, end);
+		int[] refused = {0};
+		document.addListener(new Document.Listener() {
+			@Override
+			public void onRefused(String reason) {
+				++refused[0];
+			}
+		});
+		Text before = document.text();
+		assertFalse(Search.replaceAll(before, query("\u0130", false, false),
+				"ab", end, GO_ON).in(document));
+		assertSame(before, document.text());
+		assertEquals(end, document.selection().start());
+		assertEquals(1, refused[0]);
+
+		document = full("a\u0130");
+		assertTrue(Search.replaceAll(document.text(),
+				query("ai", false, false), "xyz", 0, GO_ON).in(document));
+		assertEquals("xyz", document.text().substring(0, 3));
+	}
+
+	@Test
+	public void replaceAllStopsBuildingWhatIsRefusedAnyway() {
+		Document document = new Document(Text.of("a".repeat(100_000)));
+		Text before = document.text();
+		Search.Replace all = Search.replaceAll(before,
+				query("a", true, false), "x".repeat(100_000), 0, GO_ON);
+		assertTrue(all.text().length() < Document.MAX_BYTES + 200_000);
+		assertFalse(all.in(document));
+		assertSame(before, document.text());
+
+		// A text opened larger than the limit may still shrink.
+		document = new Document(Text.of("ab".repeat(
+				(int) Document.MAX_BYTES * 2 / 3)));
+		assertTrue(Search.replaceAll(document.text(),
+				query("a", true, false), "", 0, GO_ON).in(document));
+		assertEquals(Document.MAX_BYTES * 2 / 3, document.text().length());
 	}
 
 	@Test
@@ -185,6 +230,12 @@ public class SearchTest {
 
 	private static int previous(Text text, Search.Query query, int offset) {
 		return Search.previous(text, query, offset, Integer.MAX_VALUE, GO_ON);
+	}
+
+	// Starts with match and has as many bytes as a text may have.
+	private static Document full(String match) {
+		return new Document(Text.of(match + "x".repeat((int)
+				(Document.MAX_BYTES - Document.bytes(Text.of(match))))));
 	}
 
 	private static int count(String text, boolean matchCase,
